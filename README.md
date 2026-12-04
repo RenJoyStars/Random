@@ -70,11 +70,11 @@
 
 **Random 不内置任何学生名单**，只读取开放的纯文本 JSON 文件（`.randomroster`）。
 
-学校发的花名册五花八门（Excel 分班表、汇总长表、Word 左右双栏打印稿等），不需要手动整理——直接把教务原表和下面这段话一起发给任意 AI（ChatGPT、Claude、Kimi、DeepSeek、Cursor、Antigravity 等）：
+学校发的花名册五花八门（Excel 分班表、汇总长表、Word 左右双栏打印稿等），不需要手动整理——直接把教务原表和下面这段话一起发给任意 AI（豆包、DeepSeek、Kimi、通义千问、元宝、WorkBuddy、ChatGPT、Claude 等）：
 
 ```text
 请先阅读这个 .randomroster 格式转换规范：
-https://raw.githubusercontent.com/RenJoyStars/Random/main/skills/randomroster-converter/SKILL.md
+https://renqiaoyi.cn/random/SKILL.md
 
 然后把我发给你的班级花名册转成严格合法的 .randomroster（UTF-8 JSON）文件，并用规范里的 Python 校验脚本自检一遍，确认没有漏人、没有重号、休学/请长假同学已标为 active: false 后再给我。
 ```
