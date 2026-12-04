@@ -33,10 +33,20 @@
       position: relative;
     }
     .top-bar {
-      position: absolute; top: 28px; left: 36px; right: 36px;
+      position: absolute; top: 24px; left: 32px; right: 32px;
       display: flex; align-items: center; justify-content: space-between;
       font-family: var(--mono); font-size: 15px; color: var(--muted);
     }
+    .top-right { display: flex; align-items: center; gap: 14px; }
+    .close-btn {
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.85);
+      font-family: var(--font); font-size: 13px; font-weight: 600;
+      padding: 7px 14px; border-radius: 999px; cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+    .close-btn:hover { background: rgba(255,69,58,0.28); border-color: rgba(255,69,58,0.6); color: #FFFFFF; }
     .class-pill {
       display: inline-flex; align-items: center; gap: 10px;
       background: rgba(255,255,255,0.06);
@@ -113,7 +123,10 @@
   <div class="stage">
     <div class="top-bar">
       <div class="class-pill"><i class="dot"></i><span id="clsTitle">等待主控台同步</span></div>
-      <span id="progressText"></span>
+      <div class="top-right">
+        <span id="progressText"></span>
+        <button class="close-btn" id="closeBtn" type="button">✕ 关闭 (Esc)</button>
+      </div>
     </div>
 
     <div class="card" id="card">
@@ -175,6 +188,17 @@
       if (window.__TAURI__ && window.__TAURI__.event) {
         window.__TAURI__.event.listen("stage-update", (ev) => renderPayload(ev.payload));
       }
+
+      // Close stage cleanly (Esc key or top-right button)
+      function closeStage() {
+        if (window.__TAURI__ && window.__TAURI__.core) {
+          window.__TAURI__.core.invoke("close_external_stage").catch(() => window.close());
+        } else {
+          window.close();
+        }
+      }
+      document.getElementById("closeBtn").addEventListener("click", closeStage);
+      window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeStage(); });
     })();
   </script>
 </body>
