@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Random · 外接大屏舞台</title>
+  <style>
+    :root {
+      --bg: #0A0B0F;
+      --panel: #14161D;
+      --line: rgba(255, 255, 255, 0.10);
+      --ink: #FFFFFF;
+      --sub: rgba(245, 246, 250, 0.72);
+      --muted: rgba(245, 246, 250, 0.42);
+      --accent: #0A84FF;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      --mono: ui-monospace, "SF Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(900px 600px at 50% 0%, rgba(10,132,255,0.18), transparent 70%), var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    .stage {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 48px;
+      position: relative;
+    }
+    .top-bar {
+      position: absolute; top: 28px; left: 36px; right: 36px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--mono); font-size: 15px; color: var(--muted);
+    }
+    .class-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--line);
+      padding: 8px 18px; border-radius: 999px;
+      color: var(--sub); font-family: var(--font); font-weight: 600; font-size: 16px;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+    }
+    .card {
+      width: min(92vw, 1080px);
+      min-height: min(62vh, 520px);
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      border: 1px solid var(--line);
+      border-radius: 32px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 48px 40px;
+      text-align: center;
+      box-shadow: 0 32px 96px rgba(0, 0, 0, 0.55);
+    }
+    .single-main {
+      font-size: clamp(96px, 18vw, 220px);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .single-main.name-mode {
+      font-size: clamp(72px, 13vw, 168px);
+      letter-spacing: 0.03em;
+    }
+    .single-main.pop { transform: scale(1.06); }
+    .single-sub {
+      margin-top: 18px;
+      font-size: clamp(32px, 5.2vw, 64px);
+      font-weight: 600;
+      color: #4DA3FF;
+      letter-spacing: 0.03em;
+    }
+    .multi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 20px;
+      width: 100%;
+    }
+    .multi-item {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 24px 16px;
+    }
+    .multi-no {
+      font-size: clamp(40px, 5vw, 64px);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+    }
+    .multi-name {
+      margin-top: 8px;
+      font-size: clamp(22px, 2.6vw, 32px);
+      font-weight: 600;
+      color: #4DA3FF;
+    }
+    .hint {
+      position: absolute; bottom: 24px;
+      font-size: 13px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="top-bar">
+      <div class="class-pill"><i class="dot"></i><span id="clsTitle">等待主控台同步</span></div>
+      <span id="progressText"></span>
+    </div>
+
+    <div class="card" id="card">
+      <div class="single-main" id="mainVal">--</div>
+      <div class="single-sub" id="subVal">Random 外接舞台已就绪</div>
+    </div>
+
+    <div class="hint">按 F11 全屏 · 仅展示中签结果，不显示主控台</div>
+  </div>
+
+  <script>
+    (() => {
+      const clsTitle = document.getElementById("clsTitle");
+      const progressText = document.getElementById("progressText");
+      const card = document.getElementById("card");
+
+      function renderPayload(p) {
+        if (!p) return;
+        clsTitle.textContent = p.classTitle || "Random 外接舞台";
+        progressText.textContent = p.progress || "";
+        const items = Array.isArray(p.items) ? p.items : [];
+        if (items.length === 0) {
+          card.innerHTML = `<div class="single-main">--</div><div class="single-sub">${p.status || "等待点名"}</div>`;
+          return;
+        }
+        if (items.length === 1) {
+          const it = items[0];
+          const isName = p.primaryMode === "name";
+          const main = isName ? it.name : it.noText;
+          const sub = isName ? (it.noText + " 号") : it.name;
+          card.innerHTML = `<div class="single-main ${isName ? "name-mode" : ""} ${p.settled ? "pop" : ""}">${main}</div><div class="single-sub">${sub}</div>`;
+          return;
+        }
+        card.innerHTML = `<div class="multi-grid">${items.map((it) => `
+          <div class="multi-item">
+            <div class="multi-no">${p.primaryMode === "name" ? it.name : it.noText}</div>
+            <div class="multi-name">${p.primaryMode === "name" ? (it.noText + " 号") : it.name}</div>
+          </div>`).join("")}</div>`;
+      }
+
+      // 1. BroadcastChannel (Web / PWA)
+      if ("BroadcastChannel" in window) {
+        const bc = new BroadcastChannel("random-stage-v1");
+        bc.onmessage = (e) => renderPayload(e.data);
+        bc.postMessage({ type: "stage-ready" });
+      }
+      // 2. localStorage fallback (works on file:// double-click!)
+      window.addEventListener("storage", (e) => {
+        if (e.key === "random_stage_payload" && e.newValue) {
+          try { renderPayload(JSON.parse(e.newValue)); } catch {}
+        }
+      });
+      try {
+        const cached = localStorage.getItem("random_stage_payload");
+        if (cached) renderPayload(JSON.parse(cached));
+      } catch {}
+
+      // 3. Tauri 2 native event listener (when running inside Windows .exe)
+      if (window.__TAURI__ && window.__TAURI__.event) {
+        window.__TAURI__.event.listen("stage-update", (ev) => renderPayload(ev.payload));
+      }
+    })();
+  </script>
+</body>
+</html>

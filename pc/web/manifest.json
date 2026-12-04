@@ -1,0 +1,11 @@
+{
+  "name": "Random · 课堂点名器",
+  "short_name": "Random",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F5F6FA",
+  "theme_color": "#007AFF",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
