@@ -641,22 +641,70 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 780px) {
+    .menu-btn {
+      display: none;
+      width: 34px; height: 34px; padding: 0; border-radius: 9px;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+      align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .menu-btn svg { width: 17px; height: 17px; }
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 45;
+      background: rgba(0, 0, 0, 0.42); backdrop-filter: blur(4px);
+      opacity: 0; pointer-events: none; transition: opacity 200ms var(--ease);
+    }
+    .drawer-backdrop.show { opacity: 1; pointer-events: auto; }
+
+    @media (max-width: 900px) {
       .app { grid-template-columns: 1fr; }
-      .sidebar { display: none; }
-      .tape-window { grid-template-columns: 62px minmax(0,1fr) 62px; padding: 14px; }
-      .reel-svg { width: 60px; height: 60px; }
-      .ro-main { font-size: 52px; }
+      .menu-btn { display: inline-flex; }
+      .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; width: 272px; max-width: 82vw;
+        z-index: 50; transform: translateX(-104%);
+        transition: transform 240ms var(--ease);
+        box-shadow: 0 12px 44px rgba(0,0,0,0.28);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .topbar { padding: 0 14px; gap: 8px; }
+      .tb-sub { display: none; }
+      .scroll-area { padding: 16px 14px calc(28px + env(safe-area-inset-bottom, 0px)); }
+    }
+    @media (max-width: 580px) {
+      .tb-btn span { display: none; }
+      .tb-btn { padding: 0 9px; }
+      #soundBtn, #speechBtn { padding: 0 9px; font-size: 11.5px; }
+      #stageBtn { display: none; }
+      .deck-shell { padding: 12px 12px 14px; border-radius: 18px; }
+      .deck-head { padding: 0 6px 8px; }
+      .vu-mini { display: none; }
+      .label-tag { display: none; }
+      .tape-window { grid-template-columns: 54px minmax(0,1fr) 54px; padding: 14px 10px; gap: 8px; min-height: 144px; }
+      .reel-svg { width: 52px; height: 52px; }
+      .ro-main { font-size: 48px; }
+      .ro-main.name { font-size: 32px; }
+      .ro-unit { font-size: 15px; }
+      .ro-sub { font-size: 17px; }
+      .ro-m-nums { font-size: 26px; }
+      .tape-foot { padding: 5px 10px; font-size: 9.5px; }
+      .transport-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .key-play { grid-column: 1 / -1; width: 100%; height: 48px; font-size: 16px; }
+      .key-sec { width: 100%; justify-content: center; height: 42px; padding: 0 8px; font-size: 12.5px; }
+      .opt-grid { grid-template-columns: 1fr; }
+      .panel { padding: 14px 14px; }
+      .name-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stage-big { font-size: 52px; }
     }
   </style>
 </head>
 <body>
   <div class="drop-mask" id="dropMask"><div class="drop-card">松手导入 .randomroster 班级花名册</div></div>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <div class="toast" id="toast"></div>
   <input type="file" id="fileIn" accept=".randomroster,.json,application/json" style="display:none" />
 
   <div class="app">
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
       <div class="side-head">
         <div class="brand">
           <div class="brand-id">
@@ -680,6 +728,9 @@
     <div class="main">
       <header class="topbar">
         <div class="tb-left">
+          <button class="menu-btn" id="menuBtn" type="button" aria-label="打开菜单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
           <span class="tb-title" id="tbTitle">Random</span>
           <span class="tb-sub" id="tbSub"></span>
         </div>
@@ -1016,10 +1067,17 @@
                 state.activeClassId = cid; lastPickBatch = []; lastGroup = []; lastSeq = [];
               }
             }
-            save(); renderAll();
+            save(); closeDrawer(); renderAll();
           };
         });
       }
+
+      const sidebarEl = document.getElementById("sidebar");
+      const drawerBackdrop = document.getElementById("drawerBackdrop");
+      function openDrawer() { sidebarEl.classList.add("open"); drawerBackdrop.classList.add("show"); }
+      function closeDrawer() { sidebarEl.classList.remove("open"); drawerBackdrop.classList.remove("show"); }
+      document.getElementById("menuBtn").onclick = () => sidebarEl.classList.contains("open") ? closeDrawer() : openDrawer();
+      drawerBackdrop.onclick = closeDrawer;
 
       // =======================================================================
       // Classroom Cassette Deck MK IV
@@ -1198,10 +1256,17 @@
             const no = Number(b.dataset.pb);
             state.drawnByClass[cls.id] = (state.drawnByClass[cls.id] || []).filter((x) => x !== no);
             lastPickBatch = lastPickBatch.filter((x) => x.no !== no);
-            save(); renderAll();
+            save(); closeDrawer(); renderAll();
           };
         });
       }
+
+      const sidebarEl = document.getElementById("sidebar");
+      const drawerBackdrop = document.getElementById("drawerBackdrop");
+      function openDrawer() { sidebarEl.classList.add("open"); drawerBackdrop.classList.add("show"); }
+      function closeDrawer() { sidebarEl.classList.remove("open"); drawerBackdrop.classList.remove("show"); }
+      document.getElementById("menuBtn").onclick = () => sidebarEl.classList.contains("open") ? closeDrawer() : openDrawer();
+      drawerBackdrop.onclick = closeDrawer;
 
       function undoPick() {
         const cls = getCls(); if (!cls || !lastPickBatch.length || rolling) return;
