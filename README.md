@@ -1,122 +1,161 @@
-<p align="center">
-  <img src="website/icon.png" alt="Random 图标" width="96" height="96">
+<div align="center">
+
+<img src="website/icon.png" alt="Random" width="92" height="92">
+
+# Random
+
+**给一线老师的开源讲台点名器**<br>
+<sub>不内置名单 · 零联网零广告 · 100% 本机运行 · macOS / Windows / 网页 / 单文件离线全端一致</sub>
+
+<p>
+  <a href="https://github.com/RenJoyStars/Random/releases/tag/v4.2"><img alt="Version 4.2" src="https://img.shields.io/badge/Release-v4.2-007AFF?style=for-the-badge&logo=github"></a>
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-14.0%2B%20Universal-1D1D1F?style=for-the-badge&logo=apple">
+  <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D4?style=for-the-badge&logo=windows">
+  <img alt="Web PWA" src="https://img.shields.io/badge/Web%20%26%20Offline-PWA-30B750?style=for-the-badge">
+  <img alt="Schema v3.0" src="https://img.shields.io/badge/.randomroster-v3.0-5856D6?style=for-the-badge">
 </p>
 
-<h1 align="center">Random</h1>
-
-<p align="center">
-  <strong>中学一线老师写的开源课堂点名器</strong><br>
-  支持 macOS · Windows · 在线网页版 · 本地单文件离线版
+<p>
+  <a href="https://renqiaoyi.cn/random/"><strong>官网高速下载</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://renqiaoyi.cn/random/app/"><strong>在线直接使用</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/RenJoyStars/Random/releases/tag/v4.2"><strong>GitHub Releases</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#-用-ai-十秒导入-excel--word-名单"><strong>AI 一键转名单</strong></a>
+  &nbsp;·&nbsp;
+  <a href="Docs/randomroster-format.md"><strong>格式规范 v3.0</strong></a>
 </p>
 
-<p align="center">
-  <img alt="macOS" src="https://img.shields.io/badge/macOS-14.0%2B%20通用版-007AFF?style=flat-square">
-  <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11%20便携版-0078D4?style=flat-square">
-  <img alt="Web" src="https://img.shields.io/badge/网页版-电脑%2F手机%2F平板-34C759?style=flat-square">
-  <img alt="Version" src="https://img.shields.io/badge/版本-4.1-5856D6?style=flat-square">
-  <img alt="Privacy" src="https://img.shields.io/badge/隐私-100%25%20本地离线-1D1D1F?style=flat-square">
-</p>
+<br>
 
-<p align="center">
-  <a href="https://renqiaoyi.cn/random/">官网高速下载</a> ·
-  <a href="https://renqiaoyi.cn/random/app/">在线直接使用</a> ·
-  <a href="https://github.com/RenJoyStars/Random/releases/tag/v4.1">GitHub Releases</a> ·
-  <a href="#用-ai-十秒导入-excel--word-名单">AI 一键转名单</a> ·
-  <a href="Docs/randomroster-format.md">名单格式原理</a> ·
-  <a href="skills/randomroster-converter/SKILL.md">AI 转换 Skill</a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Docs/v42-classroom-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="Docs/v42-classroom-light.png">
+  <img src="Docs/v42-classroom-light.png" alt="Random 磁带卡座课堂点名主界面" width="100%">
+</picture>
+
+<sub>以上界面均使用虚构演示名单渲染 · 自动随 GitHub 深浅色切换预览</sub>
+
+</div>
+
+<br>
+
+> 每天上课用网页点名器总有几个烦心事：弹窗广告多、要扫码登录、教室断网打不开，更不敢把学校花名册传到别人的服务器上。**Random** 是一名中学一线老师给自己写的讲台点名器——像一台放在桌面上的暖铝磁带卡座，推上名单即用，现已完整覆盖 **macOS、Windows、在线网页与 U 盘离线单文件**，开源免费送给同行。
 
 ---
 
-每天上课用网页点名器总有几个烦心事：弹窗广告多、要扫码登录、教室断网就打不开，更不敢把学校花名册传到别人的服务器上。**Random** 是我给自己写的一台讲台课堂点名器——不内置名单、不联网、零广告，每天 40 分钟的课里真实在用，现已支持 **macOS、Windows 桌面端与全平台离线网页版**，免费开源送给同行。
+## ✨ 界面画廊
 
-## 界面预览
-
-<sub>以下界面均使用虚构示例名单渲染，软件本身不内置任何学生数据。</sub>
-
-| 课堂点名 · 磁带卡座（浅色） | 课堂点名 · 深色模式 |
-| :---: | :---: |
-| ![课堂浅色](Docs/截图-课堂-浅色.png) | ![课堂深色](Docs/截图-课堂-彩带-深色.png) |
-
-| 同时点多人 | 附带课堂小工具 |
-| :---: | :---: |
-| ![多人模式](Docs/截图-多人模式-同时点3人.png) | ![骰子](Docs/截图-骰子.png) |
-
----
-
-## 核心功能
-
-### 1. 磁带卡座式课堂点名
-- **进度一眼看清**：左右双卷盘同步转动，左边磁带越转越细、右边越来越厚，这一轮还剩多少人没点过不用数。
-- **学号与姓名同屏**：默认大字显示学号、下方紧跟姓名，支持一键切换「姓名为主」；支持单人或一次点 1–10 人。
-- **请假重抽与休学归档**：点到请假同学顺手重抽一次；休学或请长假的同学在名单里标成归档，不进点名池但保留档案。
-- **多班独立记账**：每个班像一盘独立的磁带，已抽记录关机重启也在；底部自动列出被点次数最少的同学，避免一学期老点那几个人。
-
-### 2. 自动识别副屏，投屏也能安心点名
-- 教室连上投影仪或希沃大屏开启扩展屏后，讲台电脑留着看 PPT 演讲者备注与切班操作；外接大屏只弹出干净的学号和姓名，不露桌面也不露其他班名单，按 `Esc` 可一键关闭大屏舞台。
-
-### 3. 顺手的 12 合 1 课堂小工具
-侧边栏内置日常上课高频工具，不用临时切浏览器到处找：
-- **随机分组**：洗牌后轮流发牌，各组人数最多差 1 人，结果一键复制发班级群。
-- **随机顺序**：小组展示、上台发言排顺序，支持原地切换班级。
-- **课堂倒计时**：小组讨论、限时练习倒计时。
-- **不重复抽号 / 骰子 / 硬币 / 抽卡 / 随机颜色 / 随机字母 / 剪刀石头布 / 是或否**。
-- **历史记录**：完整留存每次点名与分组，支持一键导出 CSV（Excel 打开不乱码）。
-
-### 4. 离线音效与点名朗读
-- 全部音效由代码本地实时合成，点名落定后可调用系统离线语音念出姓名，免联网、免权限，随时一键静音。
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="Docs/v42-classroom-dark.png" alt="深色模式磁带卡座" width="100%"><br>
+      <sub><strong>暗夜钛金深色模式</strong> · 护眼低眩光，投影清晰</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="Docs/v42-lobby.png" alt="选班大厅" width="100%"><br>
+      <sub><strong>选班大厅</strong> · 各班点名进度条与分类一目了然</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="Docs/v42-settings-roster.png" alt="自由班级分类与名单管理" width="100%"><br>
+      <sub><strong>自由班级分类与名单管理</strong> · 新建、改分类、微调、导出、删除</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="Docs/v42-settings-top.png" alt="设置页" width="100%"><br>
+      <sub><strong>完整原生级设置页</strong> · 6 套主题色、拓展屏倍率、音效与语音</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="Docs/截图-多人模式-同时点3人.png" alt="多人模式同时点3人" width="100%"><br>
+      <sub><strong>多人同抽（1–10 人）</strong> · 合作探究与小组抢答一键出人</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="Docs/截图-骰子.png" alt="3D 课堂小工具" width="100%"><br>
+      <sub><strong>12 合 1 课堂工具箱</strong> · 分组、小组抽签、倒计时、骰子、抽卡</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## 用 AI 十秒导入 Excel / Word 名单
+## 🎯 核心特性
 
-**Random 不内置任何学生名单**，只读取开放的纯文本 JSON 文件（`.randomroster`）。
+| 模块 | 亮点说明 |
+| :--- | :--- |
+| **📼 磁带卡座点名** | 双卷盘随进度实时转动，左边越转越细、右边越来越厚；学号与姓名同屏展示（可切主显），支持公平加权、本轮不重复、请假重抽与休学归档。 |
+| **🖥️ 双屏投屏 & Mini 悬浮球** | 教室接扩展屏后，讲台电脑留着看 PPT 备注与切班，副屏只亮干净的学号与姓名（按 `Esc` 一键关闭）；macOS / Windows 桌面端支持 **`⇧⌘F` / `Ctrl+Shift+F` 置顶 Mini 胶囊悬浮球**，浮在 PPT 上方一点即抽。 |
+| **🗂️ 自由分类 & 完整名单管理** | 支持 `.randomroster` **v3.0** 自定义班级分类（如「初一年级」「高一」「合唱社团」），侧边栏按分类折叠展开；三端均可 **新建班级、重命名、随时改分类、单班删除、清空全部、导出备份**。 |
+| **🧰 12 合 1 课堂工具箱** | **随机分组**（自动均衡人数、显隐学号、一键复制）、**小组抽签**、**随机顺序**、**课堂倒计时**（30 秒快捷 + 自定义分秒 + 提示音）、**随机数字**（单次/跨轮不重复 + 点击放回）、**骰子**、**自定义文字硬币**、**扑克抽卡**、**4 色系随机颜色**、**随机字母**、**剪刀石头布**、**自定义文字是或否**，全部结果写入可导出 CSV 的历史总账。 |
+| **🔊 纯本地音效与离线朗读** | 全部机械滚轮与落定音效由本地代码实时合成，支持 6 套主题色、自定义大屏字号倍率与系统离线语音播报姓名。 |
 
-学校发的花名册五花八门（Excel 分班表、汇总长表、Word 左右双栏打印稿等），不需要手工整理——直接把教务原表和下面这段指令一起发给任意 AI（**豆包、DeepSeek、Kimi、通义千问、元宝、WorkBuddy、ChatGPT、Claude** 等）：
+---
+
+## 🤖 用 AI 十秒导入 Excel / Word 名单
+
+**Random 不内置任何学生名单**，只读取开放的纯文本 JSON 文件（`.randomroster` v3.0）。
+
+不需要手工整理教务处的 Excel 分班表、汇总长表或 Word 双栏打印稿——把原表连同下面这段话发给任意 AI（**豆包、DeepSeek、Kimi、通义千问、元宝、WorkBuddy、ChatGPT、Claude**）：
 
 ```text
-请先阅读这个 .randomroster 格式转换规范：
+请先阅读这个 .randomroster v3.0 格式转换规范：
 https://renqiaoyi.cn/random/SKILL.md
 
-然后把我发给你的班级花名册转成严格合法的 .randomroster（UTF-8 JSON）文件，并用规范里的 Python 校验脚本自检一遍，确认没有漏人、没有重号、休学/请长假同学已标为 active: false 后再给我。
+然后把我发给你的班级花名册转成严格合法的 .randomroster（v3.0 UTF-8 JSON）文件：自动识别每个班级的年级或分类填入 group 字段，并用规范里的 Python 校验脚本自检一遍，确认没有漏人、没有重号、休学/请长假同学已标为 active: false 后再给我。
 ```
 
-拿到 `.randomroster` 文件后，**直接拖进 Random 窗口**即可完成导入。
+拿到 `.randomroster` 文件后，**直接拖进 Random 窗口**即可导入；之后随时可在「设置 → 名单来源」中新建班级、调整分类或导出给同事。
 
-- 想先体验效果：下载虚构示例名单直接拖入 [`templates/sample.randomroster`](templates/sample.randomroster)
-- 完整格式原理与字段说明：[`Docs/randomroster-format.md`](Docs/randomroster-format.md)
-- 给 AI 读取的转换规范：[`skills/randomroster-converter/SKILL.md`](skills/randomroster-converter/SKILL.md)（国内直连：`https://renqiaoyi.cn/random/SKILL.md`）
-
----
-
-## 下载与使用
-
-| 版本 | 适用设备 | 获取方式 |
-| --- | --- | --- |
-| **macOS 通用版**（`3.4 MB`） | macOS 14.0+（Apple Silicon & Intel） | [官网高速下载](https://renqiaoyi.cn/random/) · [Release v4.1](https://github.com/RenJoyStars/Random/releases/tag/v4.1) |
-| **Windows 便携版 / 安装版**（`3.4 MB` / `1.4 MB`） | Windows 10 / 11（64 位） | [官网高速下载](https://renqiaoyi.cn/random/) · [Release v4.1](https://github.com/RenJoyStars/Random/releases/tag/v4.1) |
-| **在线网页版**（支持 PWA 离线） | 电脑 / 手机 / 平板浏览器免安装 | [https://renqiaoyi.cn/random/app/](https://renqiaoyi.cn/random/app/) |
-| **本地网页离线版**（单文件 `608 KB`） | 任意电脑浏览器，拷进 U 盘断网双击即用 | [官网下载](https://renqiaoyi.cn/random/) · [Release v4.1](https://github.com/RenJoyStars/Random/releases/tag/v4.1) |
-
-> **首次打开说明**：全部代码开源可查、100% 本地运行、绝不上传任何学生名单。因个人开源未购买商业代码签名公证：
-> - **macOS**：拖进「应用程序」后若首次提示无法验证，**右键应用 → 选择「打开」** 即可；
-> - **Windows**：若弹出 SmartScreen 蓝色保护提示，点击 **「更多信息 → 仍要运行」** 即可。
+- 体验虚构示例名单：[`templates/sample.randomroster`](templates/sample.randomroster)
+- 完整格式规范（v3.0）：[`Docs/randomroster-format.md`](Docs/randomroster-format.md)
+- AI 转换 Skill（国内直连）：[`skills/randomroster-converter/SKILL.md`](skills/randomroster-converter/SKILL.md) · `https://renqiaoyi.cn/random/SKILL.md`
 
 ---
 
-## 常用快捷键
+## 📦 下载与使用（v4.2）
 
-| 快捷键 | 作用 |
-| :---: | --- |
-| `⌘↩` / `Ctrl+Enter` | 点名 / 执行当前工具 |
-| `⌘R` / `Ctrl+R` | 再抽一次（不占空格键） |
+| 平台版本 | 体积 | 适用设备 | 获取方式 |
+| :--- | :---: | :--- | :--- |
+| **macOS 通用版** | `3.6 MB` | macOS 14.0+（Apple Silicon & Intel） | [官网 CDN 高速下载](https://cdn.renqiaoyi.cn/random/Random-4.2-Universal.dmg?v=420) · [Release v4.2](https://github.com/RenJoyStars/Random/releases/tag/v4.2) |
+| **Windows 便携版 / 安装版** | `3.5 MB` / `1.4 MB` | Windows 10 / 11（64 位） | [官网 CDN 高速下载](https://cdn.renqiaoyi.cn/random/Random-4.2-Windows-x64-Portable.exe?v=421) · [Release v4.2](https://github.com/RenJoyStars/Random/releases/tag/v4.2) |
+| **在线网页版（PWA）** | 免安装 | 电脑 / 手机 / 平板浏览器（支持离线缓存） | [https://renqiaoyi.cn/random/app/](https://renqiaoyi.cn/random/app/) |
+| **单文件离线 HTML** | `421 KB` | 任意浏览器，拷进 U 盘断网双击即用 | [官网 CDN 高速下载](https://cdn.renqiaoyi.cn/random/Random-4.2-Offline.html?v=420) · [Release v4.2](https://github.com/RenJoyStars/Random/releases/tag/v4.2) |
+
+<details>
+<summary><strong>首次打开系统安全提示说明（点此展开）</strong></summary>
+
+全部代码开源可查、100% 本地运行、绝不上传任何学生名单。因个人开源项目未购买商业签名公证：
+- **macOS**：将 `Random.app` 拖入「应用程序」后，若首次提示无法验证开发者，**右键应用 → 选择「打开」** 即可（或前往「系统设置 → 隐私与安全性」点击「仍要打开」）。
+- **Windows**：若弹出 SmartScreen 蓝色保护提示，点击 **「更多信息 → 仍要运行」** 即可。
+
+</details>
+
+---
+
+## ⌨️ 常用快捷键
+
+| 快捷键 | 功能 |
+| :---: | :--- |
+| `⌘↩` / `Ctrl+Enter` | 开始点名 / 执行当前工具 |
+| `⌘R` / `Ctrl+R` | 再抽一次（不占用空格键，防止与 PPT 翻页冲突） |
 | `⌘Z` / `Ctrl+Z` | 撤销上一次点名 |
+| `⇧⌘F` / `Ctrl+Shift+F` | 切换桌面端置顶 Mini 悬浮球 |
+| `⌘,` / `Ctrl+,` | 打开设置页 |
 | `Esc` | 关闭外接大屏舞台 |
 
 ---
 
-## 隐私承诺
+## 🔒 隐私承诺
 
-- **零内置名单**：所有平台安装包与网页版均不含任何学校、班级或学生姓名。
-- **零联网**：不发网络请求、不设登录账号、无任何统计埋点或广告。
-- **只存本机**：导入的名单和点名记录仅保存在你自己的电脑或浏览器本地，拷给同事不会带走你的班级名单。
+- **零内置名单**：所有平台安装包与网页版源码均不含任何真实学校、班级或学生姓名。
+- **零联网上传**：不发任何网络请求、不设登录账号、无埋点、无广告。
+- **数据只留本机**：导入的花名册与点名记录仅保存在本机磁盘或浏览器本地，把安装包拷贝给同事不会带走你的班级数据。
+
+---
+
+<div align="center">
+  <sub>MIT License · Made with care for real 40-minute classrooms · <a href="https://renqiaoyi.cn/random/">renqiaoyi.cn/random</a></sub>
+</div>
