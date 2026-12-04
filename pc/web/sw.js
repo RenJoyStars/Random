@@ -1,4 +1,4 @@
-const CACHE = "random-web-v4.1";
+const CACHE = "random-web-v4.1.3";
 const ASSETS = ["./", "./index.html", "./stage.html", "./icon.png", "./manifest.json"];
 
 self.addEventListener("install", (e) => {
@@ -14,13 +14,16 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  const isSameOrigin = e.request.url.startsWith(self.location.origin);
+  if (!isSameOrigin) return;
+  // Network-first so online users always see the latest version, falling back to cache offline
   e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-      if (res.ok && e.request.url.startsWith(self.location.origin)) {
+    fetch(e.request).then((res) => {
+      if (res.ok) {
         const clone = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, clone));
       }
       return res;
-    }).catch(() => caches.match("./index.html")))
+    }).catch(() => caches.match(e.request).then((hit) => hit || caches.match("./index.html")))
   );
 });
