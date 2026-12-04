@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Random — 一名中学教师写给自己的 Mac 课堂点名器</title>
+  <meta name="description" content="原生 SwiftUI 编写的 macOS 课堂点名器。不内置名单、不联网、零广告，支持磁带卡座可视化点名、双屏大屏舞台、12 合 1 课堂小工具，以及通过 AI 将 Excel/Word 名单一键转换为 .randomroster 导入。" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <style>
+    /* =========================================================================
+       Craft System (Synthesizing Hallmark / Taste Skill / UI/UX Pro Max /
+       Jakub's Skills / Scroll World / Frontend Slides / Diagram Design / Archify)
+       - Warm paper light surface & deep graphite dark surface
+       - Single functional accent: Apple System Blue (#007AFF / #0A84FF)
+       - Concentric radii (22 -> 14 -> 10), tabular-nums, hairline 1px grid
+       - Scroll-driven choreography + interactive publication-grade SVG diagrams
+       ========================================================================= */
+    :root {
+      --bg: #FBFBF9;
+      --surface: #FFFFFF;
+      --surface-subtle: #F4F4F1;
+      --surface-inset: #ECECE8;
+      --ink: #141413;
+      --ink-secondary: #585854;
+      --ink-muted: #868680;
+      --line: rgba(20, 20, 19, 0.09);
+      --line-strong: rgba(20, 20, 19, 0.16);
+      --accent: #007AFF;
+      --accent-hover: #0066D6;
+      --accent-soft: rgba(0, 122, 255, 0.10);
+      --accent-ink: #FFFFFF;
+      --ok: #248A3D;
+      --ok-soft: rgba(36, 138, 61, 0.12);
+
+      /* Cassette deck physical palette */
+      --deck-shell: #F2F2EE;
+      --deck-shell-border: rgba(20, 20, 19, 0.13);
+      --deck-well: #161618;
+      --deck-well-border: rgba(255, 255, 255, 0.09);
+      --deck-well-ink: #F5F5F7;
+      --deck-well-sub: rgba(245, 245, 247, 0.56);
+      --deck-tape: #2A2A2E;
+      --deck-reel: #E5E5EA;
+      --deck-key: #FFFFFF;
+      --deck-key-border: rgba(20, 20, 19, 0.12);
+
+      /* SVG diagram tokens */
+      --diag-bg: #FFFFFF;
+      --diag-node: #F7F7F4;
+      --diag-stroke: rgba(20, 20, 19, 0.16);
+      --diag-wire: rgba(20, 20, 19, 0.24);
+      --diag-grid: rgba(20, 20, 19, 0.045);
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius-xl: 22px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --shadow-deck: 0 1px 2px rgba(0,0,0,0.04), 0 14px 36px rgba(20,20,19,0.07);
+      --shadow-key: 0 1px 1px rgba(0,0,0,0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #111112;
+      --surface: #18181A;
+      --surface-subtle: #1E1E21;
+      --surface-inset: #26262A;
+      --ink: #F5F5F7;
+      --ink-secondary: #A1A1A6;
+      --ink-muted: #707075;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --accent: #0A84FF;
+      --accent-hover: #3399FF;
+      --accent-soft: rgba(10, 132, 255, 0.16);
+      --ok: #30D158;
+      --ok-soft: rgba(48, 209, 88, 0.16);
+
+      --deck-shell: #1A1A1D;
+      --deck-shell-border: rgba(255, 255, 255, 0.11);
+      --deck-well: #0D0D0F;
+      --deck-well-border: rgba(255, 255, 255, 0.09);
+      --deck-tape: #232327;
+      --deck-reel: #D1D1D6;
+      --deck-key: #242428;
+      --deck-key-border: rgba(255, 255, 255, 0.11);
+      --shadow-deck: 0 1px 2px rgba(0,0,0,0.35), 0 20px 44px rgba(0,0,0,0.38);
+
+      --diag-bg: #161618;
+      --diag-node: #1F1F23;
+      --diag-stroke: rgba(255, 255, 255, 0.15);
+      --diag-wire: rgba(255, 255, 255, 0.22);
+      --diag-grid: rgba(255, 255, 255, 0.04);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    body {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.65;
+      background: var(--bg);
+      color: var(--ink);
+      transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; color: inherit; cursor: pointer; }
+    code, pre { font-family: var(--font-mono); }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 28px;
+    }
+
+    /* Scroll Progress Hairline (Scroll World / Frontend Slides) */
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 100%;
+      z-index: 60;
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      background: var(--accent);
+      pointer-events: none;
+    }
+
+    /* Scroll-driven reveal choreography */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 560ms var(--ease-out), transform 620ms var(--ease-out);
+    }
+    .reveal.in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================================================
+       Topbar
+       ========================================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: saturate(160%) blur(14px);
+      -webkit-backdrop-filter: saturate(160%) blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.015em;
+    }
+    .brand img {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      display: block;
+    }
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+    }
+    .nav a { transition: color 150ms var(--ease-out); }
+    .nav a:hover { color: var(--ink); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .icon-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+    .icon-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+    .icon-btn:active { transform: scale(0.97); }
+
+    /* =========================================================================
+       Hero — Asymmetric Editorial Layout + Scroll-linked Deck Depth
+       ========================================================================= */
+    .hero {
+      padding: 64px 0 76px;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: 48px;
+      align-items: center;
+    }
+    .hero-kicker {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin: 0 0 14px;
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4.2vw, 44px);
+      font-weight: 700;
+      line-height: 1.14;
+      letter-spacing: -0.032em;
+      margin: 0 0 20px;
+      color: var(--ink);
+    }
+    .hero-lead {
+      font-size: 15.5px;
+      line-height: 1.72;
+      color: var(--ink-secondary);
+      margin: 0 0 28px;
+      max-width: 46ch;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .btn-primary {
+      height: 42px;
+      padding: 0 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      height: 42px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+    .btn-secondary:hover { background: var(--surface-subtle); }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot-ok {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      display: inline-block;
+    }
+
+    /* Interactive Cassette Deck with subtle scroll-linked depth */
+    .deck-stage-wrap {
+      perspective: 1100px;
+    }
+    .deck {
+      background: var(--deck-shell);
+      border: 1px solid var(--deck-shell-border);
+      border-radius: var(--radius-xl);
+      padding: 16px;
+      box-shadow: var(--shadow-deck);
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition: background-color 220ms var(--ease-out), border-color 220ms var(--ease-out);
+    }
+    .deck-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .class-tabs {
+      display: inline-flex;
+      background: var(--surface-inset);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      gap: 2px;
+    }
+    .class-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+    .class-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .deck-mode {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-mini {
+      border: 1px solid var(--deck-key-border);
+      background: var(--deck-key);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: var(--radius-sm);
+      transition: color 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 110ms var(--ease-out);
+    }
+    .pill-mini:hover { color: var(--ink); border-color: var(--line-strong); }
+    .pill-mini:active { transform: scale(0.96); }
+    .pill-mini.on {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .tape-well {
+      background: var(--deck-well);
+      border: 1px solid var(--deck-well-border);
+      border-radius: var(--radius-lg);
+      padding: 18px 18px 16px;
+      color: var(--deck-well-ink);
+      position: relative;
+      overflow: hidden;
+      transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+    }
+    .tape-well.swapping {
+      opacity: 0.45;
+      transform: translateY(4px);
+    }
+    .tape-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--deck-well-sub);
+      margin-bottom: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .tape-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.28);
+      transition: background-color 150ms var(--ease-out);
+    }
+    .status-dot.rolling { background: var(--accent); }
+    .status-dot.done { background: #30D158; }
+
+    .tape-stage {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr) 76px;
+      align-items: center;
+      gap: 12px;
+      min-height: 112px;
+    }
+    .reel-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .reel-svg { width: 72px; height: 72px; display: block; }
+    .reel-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--deck-well-sub);
+      font-variant-numeric: tabular-nums;
+    }
+    .readout {
+      text-align: center;
+      padding: 8px 6px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      min-height: 98px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .readout-primary {
+      font-family: var(--font-display);
+      font-size: 40px;
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      color: #FFFFFF;
+      transition: transform 160ms var(--ease-out);
+    }
+    .readout-primary.name-mode { font-size: 30px; letter-spacing: 0.02em; }
+    .readout-primary.pop { transform: scale(1.04); }
+    .readout-secondary {
+      font-size: 14px;
+      font-weight: 500;
+      color: rgba(245, 245, 247, 0.72);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vu-row {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .vu-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--deck-well-sub);
+      letter-spacing: 0.06em;
+    }
+    .vu-bars {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 4px;
+      height: 5px;
+    }
+    .vu-seg {
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.10);
+      transition: background-color 70ms linear;
+    }
+    .vu-seg.lit { background: var(--accent); }
+    .vu-seg.lit.peak { background: #30D158; }
+
+    .deck-controls {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 8px;
+    }
+    .btn-pick {
+      height: 44px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 14.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 150ms var(--ease-out), transform 110ms var(--ease-out);
+    }
+    .btn-pick:hover { background: var(--accent-hover); }
+    .btn-pick:active { transform: scale(0.97); }
+    .btn-pick:disabled { opacity: 0.55; cursor: not-allowed; }
+    .play-tri { display: inline-block; margin-left: 1px; }
+
+    .btn-deck {
+      height: 44px;
+      padding: 0 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--deck-key-border);
+      background: var(--deck-key);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-key);
+      transition: background-color 150ms var(--ease-out), transform 110ms var(--ease-out);
+    }
+    .btn-deck:hover { background: var(--surface-subtle); }
+    .btn-deck:active { transform: scale(0.97); }
+    .btn-deck:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .deck-foot {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .drawn-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .drawn-chip {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .drawn-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* =========================================================================
+       Editorial Section Primitives
+       ========================================================================= */
+    section.block {
+      padding: 76px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .sec-head {
+      display: grid;
+      grid-template-columns: 210px minmax(0, 1fr);
+      gap: 32px;
+      margin-bottom: 38px;
+      align-items: baseline;
+    }
+    .sec-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .sec-title {
+      font-family: var(--font-display);
+      font-size: clamp(24px, 3vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.24;
+      margin: 0 0 10px;
+    }
+    .sec-desc {
+      font-size: 15px;
+      color: var(--ink-secondary);
+      margin: 0;
+      max-width: 62ch;
+    }
+
+    /* =========================================================================
+       Publication-Grade Interactive SVG Diagrams (Diagram Design + Archify)
+       ========================================================================= */
+    .diagram-card {
+      background: var(--diag-bg);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      margin-bottom: 36px;
+    }
+    .diagram-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--line);
+    }
+    .diagram-caption {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+    .diagram-canvas {
+      padding: 20px;
+      background-image: radial-gradient(var(--diag-grid) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    .diagram-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .diag-pulse {
+      stroke-dasharray: 7 7;
+      stroke-dashoffset: 0;
+      transition: stroke 180ms var(--ease-out);
+    }
+    .diag-pulse.active {
+      stroke: var(--accent);
+      animation: wireFlow 0.7s linear infinite;
+    }
+    @keyframes wireFlow {
+      to { stroke-dashoffset: -28; }
+    }
+
+    /* Hairline 2x2 Grid */
+    .hairline-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
+    .hairline-cell {
+      padding: 26px 28px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+    .cell-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .cell-title {
+      font-size: 16.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin: 0 0 8px;
+    }
+    .cell-body {
+      font-size: 14.5px;
+      color: var(--ink-secondary);
+      margin: 0;
+      line-height: 1.7;
+    }
+
+    /* =========================================================================
+       Section 2: AI Roster Conversion (.randomroster + Interactive Pipeline)
+       ========================================================================= */
+    .source-switcher {
+      display: inline-flex;
+      background: var(--surface-inset);
+      padding: 3px;
+      border-radius: 9px;
+      gap: 2px;
+    }
+    .src-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .src-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 36px;
+      align-items: start;
+    }
+    .steps-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--line);
+    }
+    .steps-list li {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr);
+      gap: 12px;
+      padding: 17px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .step-idx {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .step-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+    .step-text {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      margin: 0;
+      line-height: 1.65;
+    }
+    .doc-links {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .doc-link {
+      font-size: 13px;
+      color: var(--accent);
+      padding: 6px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+    }
+    .doc-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+    .code-panel {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--line);
+      gap: 10px;
+    }
+    .code-tabs { display: inline-flex; gap: 4px; }
+    .code-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .code-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .btn-copy {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      transition: border-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 110ms var(--ease-out);
+    }
+    .btn-copy:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-copy:active { transform: scale(0.96); }
+    .code-body {
+      margin: 0;
+      padding: 18px;
+      font-size: 12.6px;
+      line-height: 1.68;
+      color: var(--ink);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .code-pane { display: none; }
+    .code-pane.active { display: block; }
+
+    /* =========================================================================
+       Section 3: 12-in-1 Toolkit
+       ========================================================================= */
+    .tool-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .tool-item {
+      background: var(--surface);
+      padding: 18px 20px;
+    }
+    .tool-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+    .tool-desc {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    /* =========================================================================
+       Section 4: Privacy & Download
+       ========================================================================= */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+    .metric {
+      padding-top: 18px;
+      border-top: 1px solid var(--line-strong);
+    }
+    .metric-val {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 6px;
+    }
+    .metric-label {
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+    }
+
+    .download-box {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-xl);
+      padding: 28px 30px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 32px;
+      align-items: center;
+    }
+    .dl-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+    }
+    .dl-sub {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      margin: 0 0 20px;
+      line-height: 1.65;
+    }
+    .cmd-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+    }
+    .cmd-note {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin: 0 0 10px;
+      line-height: 1.6;
+    }
+    .cmd-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      overflow-x: auto;
+    }
+
+    footer {
+      padding: 32px 0 44px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .foot-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .foot-links { display: flex; gap: 18px; }
+    .foot-links a:hover { color: var(--ink); }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .hero-grid,
+      .workflow-grid,
+      .download-box,
+      .sec-head {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+      .hairline-grid { grid-template-columns: 1fr; }
+      .tool-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metrics-row { grid-template-columns: 1fr; gap: 18px; }
+      .nav { display: none; }
+    }
+    @media (max-width: 540px) {
+      .wrap { padding: 0 18px; }
+      .hero { padding: 40px 0 48px; }
+      .tool-list { grid-template-columns: 1fr; }
+      .tape-stage { grid-template-columns: 58px minmax(0, 1fr) 58px; gap: 8px; }
+      .reel-svg { width: 56px; height: 56px; }
+      .readout-primary { font-size: 32px; }
+      .deck-controls { grid-template-columns: 1fr 1fr; }
+      .btn-pick { grid-column: 1 / -1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#">
+        <img src="icon.png" alt="Random 图标" />
+        <span>Random</span>
+        <span class="brand-ver">4.1</span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a href="#classroom">双屏与课堂</a>
+        <a href="#roster-ai">AI 转名单</a>
+        <a href="#tools">附带工具</a>
+        <a href="#download">下载</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="切换浅色或深色主题">
+          <span id="themeText">深色模式</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/RenJoyStars/Random" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="hero-kicker">macOS 14+ 原生应用 · 中学教师自用开源</p>
+          <h1 class="hero-title">写给自己的 Mac 课堂点名器，也送给每天上课的同行。</h1>
+          <p class="hero-lead">
+            我是一名中学老师。用烦了带广告、要登录、教室断网就废掉的网页点名器，更不敢把班里的花名册传到别人的服务器，就自己用 SwiftUI 写了一个装在讲台 MacBook 上的单机软件。不内置名单、不联网，每天 40 分钟的课里真实在用。
+          </p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#download">
+              <span>下载 macOS 通用版</span>
+              <span aria-hidden="true">↓</span>
+            </a>
+            <a class="btn-secondary" href="#roster-ai">
+              <span>用 AI 转 Excel / Word 名单</span>
+            </a>
+          </div>
+          <div class="hero-meta">
+            <span><i class="dot-ok"></i> Apple Silicon &amp; Intel 通用</span>
+            <span>零内置学生名单</span>
+            <span>完全离线 · 开源免费</span>
+          </div>
+        </div>
+
+        <!-- Live Interactive Cassette Deck -->
+        <div class="deck-stage-wrap">
+          <div class="deck" id="heroDeck" aria-label="Random 4.1 磁带卡座在线试玩">
+            <div class="deck-top">
+              <div class="class-tabs" role="tablist" aria-label="切换示例班级">
+                <button class="class-tab active" data-cls="c1" role="tab" aria-selected="true" type="button">初一 1 班</button>
+                <button class="class-tab" data-cls="c2" role="tab" aria-selected="false" type="button">初一 2 班</button>
+              </div>
+              <div class="deck-mode">
+                <button class="pill-mini" id="primaryToggle" type="button" title="切换主显示项">学号为主</button>
+                <button class="pill-mini on" id="soundToggle" type="button" title="开关合成音效">音效 开</button>
+              </div>
+            </div>
+
+            <div class="tape-well" id="tapeWell">
+              <div class="tape-header">
+                <span class="tape-status">
+                  <i class="status-dot" id="statusDot"></i>
+                  <span id="statusText">待机 · 虚构示例名单</span>
+                </span>
+                <span id="odometer">已抽 00 / 12</span>
+              </div>
+
+              <div class="tape-stage">
+                <div class="reel-wrap">
+                  <svg class="reel-svg" viewBox="0 0 80 80" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+                    <circle id="leftTape" cx="40" cy="40" r="33" fill="var(--deck-tape)" />
+                    <g id="leftReel" transform="rotate(0 40 40)">
+                      <circle cx="40" cy="40" r="14" fill="var(--deck-reel)" />
+                      <circle cx="40" cy="40" r="5" fill="#161618" />
+                      <path d="M40 27v5M40 48v5M27 40h5M48 40h5M31 31l3.5 3.5M45.5 45.5L49 49M49 31l-3.5 3.5M34.5 45.5L31 49" stroke="#161618" stroke-width="2" stroke-linecap="round" />
+                    </g>
+                  </svg>
+                  <span class="reel-label" id="leftCount">剩 12</span>
+                </div>
+
+                <div class="readout" aria-live="polite">
+                  <div class="readout-primary" id="readoutMain">--</div>
+                  <div class="readout-secondary" id="readoutSub">点下方「点名」试一下</div>
+                </div>
+
+                <div class="reel-wrap">
+                  <svg class="reel-svg" viewBox="0 0 80 80" aria-hidden="true">
+                    <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+                    <circle id="rightTape" cx="40" cy="40" r="16" fill="var(--deck-tape)" />
+                    <g id="rightReel" transform="rotate(0 40 40)">
+                      <circle cx="40" cy="40" r="14" fill="var(--deck-reel)" />
+                      <circle cx="40" cy="40" r="5" fill="#161618" />
+                      <path d="M40 27v5M40 48v5M27 40h5M48 40h5M31 31l3.5 3.5M45.5 45.5L49 49M49 31l-3.5 3.5M34.5 45.5L31 49" stroke="#161618" stroke-width="2" stroke-linecap="round" />
+                    </g>
+                  </svg>
+                  <span class="reel-label" id="rightCount">已 0</span>
+                </div>
+              </div>
+
+              <div class="vu-row" aria-hidden="true">
+                <span class="vu-tag">VU</span>
+                <div class="vu-bars" id="vuBars"></div>
+              </div>
+            </div>
+
+            <div class="deck-controls">
+              <button class="btn-pick" id="pickBtn" type="button">
+                <span class="play-tri" aria-hidden="true">▶</span>
+                <span>点名</span>
+              </button>
+              <button class="btn-deck" id="absentBtn" type="button" disabled>请假重抽</button>
+              <button class="btn-deck" id="resetBtn" type="button" disabled>清零</button>
+            </div>
+
+            <div class="deck-foot">
+              <div class="drawn-list" id="drawnList">
+                <span>本轮已抽名单会显示在这里，点任意姓名可放回</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Dual-Screen Interactive Architecture Diagram + 4 Real Details -->
+    <section class="block" id="classroom">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div class="sec-label">01 / 双屏与课堂</div>
+          <div>
+            <h2 class="sec-title">讲台上的真实动作：连大屏、不抢 PPT、不露桌面</h2>
+            <p class="sec-desc">教室连上投影仪或希沃大屏后，老师最怕切窗口把微信消息、教案或别的班名单露到全班屏幕上。</p>
+          </div>
+        </div>
+
+        <!-- Interactive Dual-Screen SVG Diagram (Diagram Design + Archify) -->
+        <div class="diagram-card reveal">
+          <div class="diagram-bar">
+            <span class="diagram-caption">图 1 · 教室扩展双屏工作流（点击右侧按钮，观察信号如何只把结果送到大屏）</span>
+            <button class="btn-copy" id="simStageBtn" type="button">模拟大屏弹一次 ↗</button>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 920 264" role="img" aria-label="双屏课堂信号流示意图：讲台 MacBook 与教室大屏分离显示">
+              <!-- Left Node: Teacher's MacBook -->
+              <rect x="20" y="24" width="330" height="216" rx="14" fill="var(--diag-node)" stroke="var(--diag-stroke)" stroke-width="1.2" />
+              <text x="40" y="50" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="11">DISPLAY 1 · 讲台 MACBOOK（仅老师可见）</text>
+              <!-- PPT Presenter area -->
+              <rect x="40" y="66" width="144" height="100" rx="8" fill="var(--surface)" stroke="var(--diag-stroke)" stroke-width="1" />
+              <text x="52" y="88" fill="var(--ink-secondary)" font-size="11.5" font-weight="600">PPT 演讲者视图</text>
+              <line x1="52" y1="102" x2="168" y2="102" stroke="var(--line)" />
+              <text x="52" y="120" fill="var(--ink-muted)" font-size="10.5">当前页 + 讲稿备注</text>
+              <text x="52" y="138" fill="var(--ink-muted)" font-size="10.5">下一张幻灯片预览</text>
+              <text x="52" y="156" fill="var(--ink-muted)" font-size="10.5">40 分钟计时器</text>
+
+              <!-- Random Control Console -->
+              <rect x="196" y="66" width="134" height="100" rx="8" fill="var(--deck-well)" stroke="var(--accent)" stroke-width="1.2" />
+              <text x="208" y="88" fill="#FFFFFF" font-size="11.5" font-weight="600">Random 控台</text>
+              <text x="208" y="108" fill="rgba(255,255,255,0.62)" font-family="var(--font-mono)" font-size="10.5" id="diagConsoleClass">初一 1 班</text>
+              <rect x="208" y="122" width="110" height="30" rx="6" fill="var(--accent)" />
+              <text x="263" y="141" fill="#FFFFFF" font-size="11.5" font-weight="600" text-anchor="middle">⌘↩ 点名</text>
+
+              <text x="40" y="196" fill="var(--ink-secondary)" font-size="12">侧边栏切班、查已抽统计、点请假重抽，</text>
+              <text x="40" y="216" fill="var(--ink-secondary)" font-size="12">全程留在讲台电脑屏，学生看不到。</text>
+
+              <!-- Middle Signal Wire -->
+              <path id="hdmiWire" class="diag-pulse" d="M 350 116 L 548 116" fill="none" stroke="var(--diag-wire)" stroke-width="2" />
+              <polygon points="546,110 558,116 546,122" fill="var(--accent)" />
+              <rect x="394" y="92" width="118" height="24" rx="12" fill="var(--surface)" stroke="var(--diag-stroke)" stroke-width="1" />
+              <text x="453" y="108" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="10.5" text-anchor="middle">HDMI / 扩展屏</text>
+              <text x="453" y="140" fill="var(--ink-muted)" font-size="11" text-anchor="middle">仅同步中签结果</text>
+              <text x="453" y="158" fill="var(--ink-muted)" font-size="11" text-anchor="middle">不切走 PPT 画面</text>
+
+              <!-- Right Node: Classroom Big Screen -->
+              <rect x="562" y="24" width="338" height="216" rx="14" fill="var(--diag-node)" stroke="var(--diag-stroke)" stroke-width="1.2" />
+              <text x="582" y="50" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="11">DISPLAY 2 · 教室投影 / 希沃大屏（全班可见）</text>
+              <rect x="582" y="66" width="298" height="154" rx="10" fill="var(--deck-well)" stroke="var(--deck-well-border)" stroke-width="1" />
+              <text x="731" y="94" fill="rgba(245,245,247,0.52)" font-family="var(--font-mono)" font-size="11" text-anchor="middle" id="diagStageHeader">外接舞台 · 初一 1 班</text>
+              <text x="731" y="148" fill="#FFFFFF" font-family="var(--font-display)" font-size="44" font-weight="700" text-anchor="middle" id="diagStageNo">07</text>
+              <text x="731" y="182" fill="rgba(245,245,247,0.82)" font-size="18" font-weight="500" text-anchor="middle" id="diagStageName">陆景行</text>
+              <text x="731" y="206" fill="rgba(245,245,247,0.40)" font-size="10.5" text-anchor="middle">大字号 · 后排一眼看清 · 无多余控件</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="hairline-grid reveal">
+          <article class="hairline-cell">
+            <div class="cell-num">01</div>
+            <h3 class="cell-title">做成磁带卡座，学生一眼看懂进度</h3>
+            <p class="cell-body">
+              左右卷盘同步转动，左边磁带环越转越细、右边越来越厚——不用解释，全班一眼就看出这轮还剩多少人没点过。切班就像换一盘新磁带，各班记录互不串台，关机也留着。
+            </p>
+          </article>
+
+          <article class="hairline-cell">
+            <div class="cell-num">02</div>
+            <h3 class="cell-title">请假顺手重抽，休学生直接归档</h3>
+            <p class="cell-body">
+              点到当天请假的同学，点一下「请假重抽」直接换人；休学或长假同学在名单里标成归档，不进抽签池但保留档案。底部列出被点最少的同学，避免一学期老点那几个人。
+            </p>
+          </article>
+
+          <article class="hairline-cell">
+            <div class="cell-num">03</div>
+            <h3 class="cell-title">单人或同时点 1–10 人，学号姓名同屏</h3>
+            <p class="cell-body">
+              默认大字显示学号、下方紧跟姓名，也支持一键切到「姓名为主」。小组展示或上台演练时，直接把每次点名人数改成 3 人或 4 人，一轮出齐、绝不重复。
+            </p>
+          </article>
+
+          <article class="hairline-cell">
+            <div class="cell-num">04</div>
+            <h3 class="cell-title">代码实时合成音效 + 系统离线朗读</h3>
+            <p class="cell-body">
+              点名是木牌轻敲、骰子是塑料磕桌、硬币是金属轻响，全部由代码实时合成，不带音频素材；落定后可调用 macOS 自带离线语音念出姓名，静音后连音频引擎都不启动。
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: AI Roster Conversion (.randomroster + Interactive Pipeline SVG) -->
+    <section class="block" id="roster-ai">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div class="sec-label">02 / 名单导入</div>
+          <div>
+            <h2 class="sec-title">学校发的 Excel / Word 名单，交给 AI 十秒转好</h2>
+            <p class="sec-desc">
+              教务处发的花名册格式五花八门，在软件里硬写表格解析既脆弱又容易漏人。我把开放格式 <code>.randomroster</code> 的原理、示范模板和给 AI 读的 Skill 全传到了 GitHub——把你的名单和下面这段话交给任意 AI，十秒就能转好。
+            </p>
+          </div>
+        </div>
+
+        <!-- Interactive Pipeline SVG (Diagram Design + Archify) -->
+        <div class="diagram-card reveal">
+          <div class="diagram-bar">
+            <span class="diagram-caption">图 2 · 切换你的教务名单样式，查看 AI 如何按 GitHub Skill 转换并校验</span>
+            <div class="source-switcher" role="tablist" aria-label="选择原始花名册类型">
+              <button class="src-btn active" data-src="excel" type="button">Excel 分班表</button>
+              <button class="src-btn" data-src="word" type="button">Word 左右双栏</button>
+              <button class="src-btn" data-src="sheet" type="button">汇总长表 + 休学备注</button>
+            </div>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 920 210" role="img" aria-label=".randomroster AI 转换管道架构图">
+              <!-- Node 1: Raw Teacher File -->
+              <rect x="20" y="24" width="236" height="162" rx="12" fill="var(--diag-node)" stroke="var(--diag-stroke)" stroke-width="1.2" />
+              <text x="36" y="48" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10.5">STEP 1 · 教务原始名单</text>
+              <text x="36" y="74" fill="var(--ink)" font-size="14" font-weight="600" id="pipeSrcTitle">初一年级花名册.xlsx</text>
+              <text x="36" y="100" fill="var(--ink-secondary)" font-size="12" id="pipeSrcLine1">· Sheet1: 初一1班 / Sheet2: 初一2班</text>
+              <text x="36" y="122" fill="var(--ink-secondary)" font-size="12" id="pipeSrcLine2">· 含合并表头、尾部“合计 48 人”</text>
+              <text x="36" y="144" fill="var(--ink-secondary)" font-size="12" id="pipeSrcLine3">· 学号为 6 位全号（如 250107）</text>
+              <text x="36" y="170" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10.5">只留在你和 AI 的对话里</text>
+
+              <!-- Wire 1 -> 2 -->
+              <line x1="256" y1="105" x2="314" y2="105" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="5 4" />
+              <polygon points="312,100 322,105 312,110" fill="var(--accent)" />
+
+              <!-- Node 2: AI + GitHub Skill -->
+              <rect x="326" y="24" width="254" height="162" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.4" />
+              <text x="342" y="48" fill="var(--accent)" font-family="var(--font-mono)" font-size="10.5">STEP 2 · 你的 AI + GITHUB SKILL</text>
+              <text x="342" y="74" fill="var(--ink)" font-size="14" font-weight="600">读取 SKILL.md 自动清洗</text>
+              <text x="342" y="100" fill="var(--ink-secondary)" font-size="12" id="pipeAiLine1">✓ 自动跳过表头与合计行</text>
+              <text x="342" y="122" fill="var(--ink-secondary)" font-size="12" id="pipeAiLine2">✓ 6 位学号保留，Random 自动取班内号</text>
+              <text x="342" y="144" fill="var(--ink-secondary)" font-size="12" id="pipeAiLine3">✓ 运行内置 Python 校验脚本查漏人/重号</text>
+              <text x="342" y="170" fill="var(--ok)" font-family="var(--font-mono)" font-size="11">校验通过 · 0 报错</text>
+
+              <!-- Wire 2 -> 3 -->
+              <line x1="580" y1="105" x2="638" y2="105" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="5 4" />
+              <polygon points="636,100 646,105 636,110" fill="var(--accent)" />
+
+              <!-- Node 3: .randomroster -> Local Mac -->
+              <rect x="650" y="24" width="250" height="162" rx="12" fill="var(--diag-node)" stroke="var(--diag-stroke)" stroke-width="1.2" />
+              <text x="666" y="48" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10.5">STEP 3 · 拖进 RANDOM</text>
+              <text x="666" y="74" fill="var(--ink)" font-size="14" font-weight="600">2026秋季名单.randomroster</text>
+              <text x="666" y="100" fill="var(--ink-secondary)" font-size="12" id="pipeOutLine1">· 纯 UTF-8 JSON，肉眼可直接核对</text>
+              <text x="666" y="122" fill="var(--ink-secondary)" font-size="12" id="pipeOutLine2">· 拖进窗口或双击即可完成导入</text>
+              <text x="666" y="144" fill="var(--ink-secondary)" font-size="12" id="pipeOutLine3">· 仅落盘本机，0 网络请求</text>
+              <rect x="666" y="156" width="124" height="20" rx="5" fill="var(--ok-soft)" />
+              <text x="728" y="170" fill="var(--ok)" font-family="var(--font-mono)" font-size="10.5" text-anchor="middle">100% 本地离线</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="workflow-grid reveal">
+          <div>
+            <ol class="steps-list">
+              <li>
+                <span class="step-idx">01</span>
+                <div>
+                  <h3 class="step-title">准备好教务发的原始名单</h3>
+                  <p class="step-text">支持 <code>.xlsx</code> / <code>.xls</code> / <code>.csv</code> / Word <code>.docx</code>，不管是一班一个 Sheet、多班汇总长表，还是 Word 左右双栏打印稿都行。</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-idx">02</span>
+                <div>
+                  <h3 class="step-title">复制右侧指令，连同名单发给你的 AI</h3>
+                  <p class="step-text">Claude、ChatGPT、Cursor、Antigravity、Kimi、DeepSeek 都能用。AI 会直接读取 GitHub 上的 <code>SKILL.md</code>，自动去表头、留休学归档、跑校验脚本。</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-idx">03</span>
+                <div>
+                  <h3 class="step-title">把生成的 <code>.randomroster</code> 拖进 Random</h3>
+                  <p class="step-text">双击或拖进窗口即可导入，名单只存在你自己的 Mac 本机目录，换学期重新导入即可替换。</p>
+                </div>
+              </li>
+            </ol>
+
+            <div class="doc-links">
+              <a class="doc-link" href="https://github.com/RenJoyStars/Random/blob/main/skills/randomroster-converter/SKILL.md" target="_blank" rel="noopener">查看 AI 转换 Skill ↗</a>
+              <a class="doc-link" href="https://github.com/RenJoyStars/Random/blob/main/Docs/randomroster-format.md" target="_blank" rel="noopener">格式原理文档 ↗</a>
+              <a class="doc-link" href="https://github.com/RenJoyStars/Random/blob/main/templates/sample.randomroster" target="_blank" rel="noopener">下载示范模板 ↗</a>
+            </div>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-bar">
+              <div class="code-tabs" role="tablist">
+                <button class="code-tab active" data-pane="promptPane" type="button">发给 AI 的提示词</button>
+                <button class="code-tab" data-pane="jsonPane" type="button">.randomroster 示例</button>
+              </div>
+              <button class="btn-copy" id="copyCodeBtn" type="button">复制</button>
+            </div>
+            <pre class="code-body code-pane active" id="promptPane">请先阅读这个 .randomroster 格式转换规范：
+https://raw.githubusercontent.com/RenJoyStars/Random/main/skills/randomroster-converter/SKILL.md
+
+然后把我发给你的班级花名册转成严格合法的 .randomroster（UTF-8 JSON）文件，并用规范里的 Python 校验脚本自检一遍，确认没有漏人、没有重号、休学/请长假同学已标为 active: false 后再给我。</pre>
+            <pre class="code-body code-pane" id="jsonPane">{
+  "schemaVersion": "2.0",
+  "name": "2026 秋季学期演示名单",
+  "classes": [
+    {
+      "id": "C101",
+      "title": "初一 1 班",
+      "students": [
+        { "name": "林知夏", "no": 1 },
+        { "name": "陈屿", "no": 2 },
+        { "name": "叶青岚", "no": 3, "active": false, "status": "休学" },
+        { "name": "唐予安" }
+      ]
+    },
+    {
+      "id": "C102",
+      "title": "初一 2 班",
+      "students": ["许嘉禾", "沈清扬", "陆景行"]
+    }
+  ]
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 12-in-1 Toolkit -->
+    <section class="block" id="tools">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div class="sec-label">03 / 顺手工具</div>
+          <div>
+            <h2 class="sec-title">一节 40 分钟课里顺手能用上的，都在侧边栏里</h2>
+            <p class="sec-desc">不用切浏览器临时找网页小工具，全部原生编写、统一排版，历史记录支持一键导出 Excel 不乱码的 CSV。</p>
+          </div>
+        </div>
+
+        <div class="tool-list reveal">
+          <div class="tool-item">
+            <h3 class="tool-name">随机分组</h3>
+            <p class="tool-desc">洗牌后轮流发牌，各组人数最多差 1 人，结果可一键复制发班级群。</p>
+          </div>
+          <div class="tool-item">
+            <h3 class="tool-name">随机顺序</h3>
+            <p class="tool-desc">小组展示、上台发言排顺序，支持原地切班。</p>
+          </div>
+          <div class="tool-item">
+            <h3 class="tool-name">课堂倒计时</h3>
+            <p class="tool-desc">小组讨论、限时练习倒计时，带结束提示音。</p>
+          </div>
+          <div class="tool-item">
+            <h3 class="tool-name">不重复抽号</h3>
+            <p class="tool-desc">任意范围抽数字，默认抽过的不再重复，抽满可一键重来。</p>
+          </div>
+          <div class="tool-item">
+            <h3 class="tool-name">骰子 / 硬币 / 抽卡</h3>
+            <p class="tool-desc">D4–D20 多面骰、正反硬币、52/54 张扑克，各自配实景动画与音效。</p>
+          </div>
+          <div class="tool-item">
+            <h3 class="tool-name">历史与 CSV 导出</h3>
+            <p class="tool-desc">按时间线留存每次点名与分组记录，UTF-8 BOM 导出，Excel 打开不乱码。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Privacy & Download -->
+    <section class="block" id="download" style="border-bottom: none;">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div class="sec-label">04 / 隐私与下载</div>
+          <div>
+            <h2 class="sec-title">名单只留在你自己的 Mac 里</h2>
+            <p class="sec-desc">我自己也是老师，非常清楚学生花名册绝对不能外泄。这款软件从第一行代码起就是纯单机离线架构。</p>
+          </div>
+        </div>
+
+        <div class="metrics-row reveal">
+          <div class="metric">
+            <div class="metric-val">0 字节</div>
+            <div class="metric-label">安装包内不内置任何学校、班级或学生姓名，开源源码随时可查。</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val">0 次</div>
+            <div class="metric-label">不联网、不设登录账号、无统计埋点，教室断网照常打开。</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val">100% 本地</div>
+            <div class="metric-label">导入的名单和点名记录只存在本机，拷给同事也不会带走你的班。</div>
+          </div>
+        </div>
+
+        <div class="download-box reveal">
+          <div>
+            <h3 class="dl-title">Random 4.1 · macOS 通用版</h3>
+            <p class="dl-sub">
+              支持 macOS 14.0 及以上，单一安装包同时包含 Apple Silicon（M1–M4）与 Intel 芯片原生架构。
+            </p>
+            <div class="hero-actions" style="margin-bottom: 0;">
+              <a class="btn-primary" href="Random-4.1-Universal.dmg" download>
+                <span>下载 Random-4.1-Universal.dmg</span>
+              </a>
+              <a class="btn-secondary" href="https://github.com/RenJoyStars/Random" target="_blank" rel="noopener">
+                <span>查看全部源码</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="cmd-box">
+            <p class="cmd-note">
+              <strong>关于首次打开提示：</strong>这是个人老师自用开源作品，没有购买每年 $99 的苹果开发者公证。拖进「应用程序」后，若首次双击提示“无法验证开发者”，右键选「打开」，或在终端运行一次下面这行命令即可：
+            </p>
+            <div class="cmd-line">
+              <code id="xattrCmd">xattr -cr /Applications/Random.app</code>
+              <button class="btn-copy" id="copyCmdBtn" type="button">复制</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <span>Random 4.1 · 由一名中学教师（RenJoy）用 SwiftUI 写成 · 演示数据均为虚构</span>
+      <div class="foot-links">
+        <a href="https://github.com/RenJoyStars/Random" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/RenJoyStars/Random/blob/main/Docs/randomroster-format.md" target="_blank" rel="noopener">.randomroster 规范</a>
+        <a href="https://github.com/RenJoyStars/Random/blob/main/skills/randomroster-converter/SKILL.md" target="_blank" rel="noopener">AI Skill</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // -----------------------------------------------------------------------
+      // 1. Scroll progress bar + Scroll-linked hero deck subtle depth (Scroll World)
+      // -----------------------------------------------------------------------
+      const progressBar = document.getElementById("scrollProgress");
+      const heroDeck = document.getElementById("heroDeck");
+      let rafScheduled = false;
+
+      function onScrollFrame() {
+        rafScheduled = false;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        progressBar.style.transform = `scaleX(${pct.toFixed(4)})`;
+
+        if (!reducedMotion && heroDeck && window.innerWidth > 900) {
+          const y = Math.min(window.scrollY, 420);
+          const tilt = (y / 420) * 3.2;
+          const lift = (y / 420) * -6;
+          heroDeck.style.transform = `translateY(${lift.toFixed(2)}px) rotateX(${tilt.toFixed(2)}deg)`;
+        }
+      }
+      window.addEventListener("scroll", () => {
+        if (!rafScheduled) {
+          rafScheduled = true;
+          requestAnimationFrame(onScrollFrame);
+        }
+      }, { passive: true });
+      onScrollFrame();
+
+      // IntersectionObserver reveal (Frontend Slides choreography)
+      if (!reducedMotion && "IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("in");
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+      } else {
+        document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
+      }
+
+      // -----------------------------------------------------------------------
+      // 2. Theme toggle
+      // -----------------------------------------------------------------------
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("themeBtn");
+      const themeText = document.getElementById("themeText");
+      const mqDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+      function applyTheme(mode) {
+        root.setAttribute("data-theme", mode);
+        themeText.textContent = mode === "dark" ? "浅色模式" : "深色模式";
+      }
+      applyTheme(mqDark.matches ? "dark" : "light");
+      themeBtn.addEventListener("click", () => {
+        applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+
+      // -----------------------------------------------------------------------
+      // 3. Interactive Dual-Screen Diagram simulation (Diagram Design + Archify)
+      // -----------------------------------------------------------------------
+      const simSamples = [
+        { cls: "初一 1 班", no: "07", name: "陆景行" },
+        { cls: "初一 1 班", no: "03", name: "苏念" },
+        { cls: "初一 2 班", no: "05", name: "姜南枝" },
+        { cls: "初一 1 班", no: "12", name: "唐予安" },
+        { cls: "初一 2 班", no: "08", name: "梁知意" }
+      ];
+      let simIdx = 0;
+      const hdmiWire = document.getElementById("hdmiWire");
+      const diagConsoleClass = document.getElementById("diagConsoleClass");
+      const diagStageHeader = document.getElementById("diagStageHeader");
+      const diagStageNo = document.getElementById("diagStageNo");
+      const diagStageName = document.getElementById("diagStageName");
+
+      document.getElementById("simStageBtn").addEventListener("click", () => {
+        simIdx = (simIdx + 1) % simSamples.length;
+        const item = simSamples[simIdx];
+        hdmiWire.classList.add("active");
+        diagConsoleClass.textContent = item.cls;
+        setTimeout(() => {
+          diagStageHeader.textContent = `外接舞台 · ${item.cls}`;
+          diagStageNo.textContent = item.no;
+          diagStageName.textContent = item.name;
+        }, 240);
+        setTimeout(() => {
+          hdmiWire.classList.remove("active");
+        }, 900);
+      });
+
+      // -----------------------------------------------------------------------
+      // 4. Interactive .randomroster Pipeline Diagram Switcher
+      // -----------------------------------------------------------------------
+      const PIPE_MODES = {
+        excel: {
+          srcTitle: "初一年级花名册.xlsx",
+          src1: "· Sheet1: 初一1班 / Sheet2: 初一2班",
+          src2: "· 含合并表头、尾部“合计 48 人”",
+          src3: "· 学号为 6 位全号（如 250107）",
+          ai1: "✓ 自动跳过表头与合计行",
+          ai2: "✓ 6 位学号保留，Random 自动取班内号",
+          ai3: "✓ 运行内置 Python 校验脚本查漏人/重号",
+          out1: "· 纯 UTF-8 JSON，肉眼可直接核对",
+          out2: "· 拖进窗口或双击即可完成导入",
+          out3: "· 仅落盘本机，0 网络请求"
+        },
+        word: {
+          srcTitle: "2026秋季班级名单.docx",
+          src1: "· Word 左右双栏省纸打印表格",
+          src2: "· 含重复表头（序号|姓名|序号|姓名）",
+          src3: "· 两字姓名中间夹了全角对齐空格",
+          ai1: "✓ 识别双栏重复表头，拆成单列不漏右半边",
+          ai2: "✓ 合并中文姓名内部对齐空格（张  三→张三）",
+          ai3: "✓ 逐班统计总人数，方便老师核对",
+          out1: "· 自动按原表序号还原班内学号",
+          out2: "· 无需手动复制到 Excel 再整理",
+          out3: "· 仅落盘本机，0 网络请求"
+        },
+        sheet: {
+          srcTitle: "全校汇总长表.csv",
+          src1: "· 班级列 + 姓名列 + 备注列混排",
+          src2: "· 备注栏含“休学”“请长假”“新插班”",
+          src3: "· 个别插班生暂时没有教务学号",
+          ai1: "✓ 按班级列自动拆分为独立班级",
+          ai2: "✓ 休学/长假标 active: false 归档不进池",
+          ai3: "✓ 缺学号插班生自动顺延，不丢全班学号",
+          out1: "· 休学档案保留，总人数账目清楚",
+          out2: "· 拖进窗口即分班展示，记录独立",
+          out3: "· 仅落盘本机，0 网络请求"
+        }
+      };
+
+      document.querySelectorAll(".src-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".src-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const m = PIPE_MODES[btn.dataset.src];
+          if (!m) return;
+          document.getElementById("pipeSrcTitle").textContent = m.srcTitle;
+          document.getElementById("pipeSrcLine1").textContent = m.src1;
+          document.getElementById("pipeSrcLine2").textContent = m.src2;
+          document.getElementById("pipeSrcLine3").textContent = m.src3;
+          document.getElementById("pipeAiLine1").textContent = m.ai1;
+          document.getElementById("pipeAiLine2").textContent = m.ai2;
+          document.getElementById("pipeAiLine3").textContent = m.ai3;
+          document.getElementById("pipeOutLine1").textContent = m.out1;
+          document.getElementById("pipeOutLine2").textContent = m.out2;
+          document.getElementById("pipeOutLine3").textContent = m.out3;
+        });
+      });
+
+      // -----------------------------------------------------------------------
+      // 5. Code / Prompt tab switch + copy
+      // -----------------------------------------------------------------------
+      let activePaneId = "promptPane";
+      document.querySelectorAll(".code-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".code-tab").forEach((t) => t.classList.remove("active"));
+          document.querySelectorAll(".code-pane").forEach((p) => p.classList.remove("active"));
+          tab.classList.add("active");
+          activePaneId = tab.dataset.pane;
+          document.getElementById(activePaneId).classList.add("active");
+        });
+      });
+
+      async function copyText(text, btn) {
+        const orig = btn.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "已复制";
+        } catch {
+          btn.textContent = "请手动复制";
+        }
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+      }
+
+      document.getElementById("copyCodeBtn").addEventListener("click", (e) => {
+        copyText(document.getElementById(activePaneId).textContent.trim(), e.currentTarget);
+      });
+      document.getElementById("copyCmdBtn").addEventListener("click", (e) => {
+        copyText(document.getElementById("xattrCmd").textContent.trim(), e.currentTarget);
+      });
+
+      // -----------------------------------------------------------------------
+      // 6. Interactive Cassette Deck (100% fictional demo rosters)
+      // -----------------------------------------------------------------------
+      const ROSTERS = {
+        c1: {
+          title: "初一 1 班",
+          students: [
+            { no: 1, name: "林知夏" }, { no: 2, name: "陈屿" },
+            { no: 3, name: "苏念" },   { no: 4, name: "周明远" },
+            { no: 5, name: "许嘉禾" }, { no: 6, name: "沈清扬" },
+            { no: 7, name: "陆景行" }, { no: 8, name: "顾星河" },
+            { no: 9, name: "江晚舟" }, { no: 10, name: "程安然" },
+            { no: 11, name: "宋知行" }, { no: 12, name: "唐予安" }
+          ]
+        },
+        c2: {
+          title: "初一 2 班",
+          students: [
+            { no: 1, name: "谢云舒" }, { no: 2, name: "韩叙白" },
+            { no: 3, name: "秦思源" }, { no: 4, name: "傅明轩" },
+            { no: 5, name: "姜南枝" }, { no: 6, name: "温书瑶" },
+            { no: 7, name: "纪闻声" }, { no: 8, name: "梁知意" },
+            { no: 9, name: "方寸心" }, { no: 10, name: "贺松月" }
+          ]
+        }
+      };
+
+      const state = {
+        cls: "c1",
+        drawn: { c1: [], c2: [] },
+        lastPicked: { c1: null, c2: null },
+        primaryMode: "number",
+        soundOn: true,
+        rolling: false,
+        angle: 0
+      };
+
+      const tapeWell = document.getElementById("tapeWell");
+      const statusDot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+      const odometer = document.getElementById("odometer");
+      const leftTape = document.getElementById("leftTape");
+      const rightTape = document.getElementById("rightTape");
+      const leftReel = document.getElementById("leftReel");
+      const rightReel = document.getElementById("rightReel");
+      const leftCount = document.getElementById("leftCount");
+      const rightCount = document.getElementById("rightCount");
+      const readoutMain = document.getElementById("readoutMain");
+      const readoutSub = document.getElementById("readoutSub");
+      const pickBtn = document.getElementById("pickBtn");
+      const absentBtn = document.getElementById("absentBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const drawnList = document.getElementById("drawnList");
+      const primaryToggle = document.getElementById("primaryToggle");
+      const soundToggle = document.getElementById("soundToggle");
+      const vuBars = document.getElementById("vuBars");
+
+      const vuSegs = [];
+      for (let i = 0; i < 12; i++) {
+        const seg = document.createElement("div");
+        seg.className = "vu-seg";
+        vuBars.appendChild(seg);
+        vuSegs.push(seg);
+      }
+      function setVU(level) {
+        const litCount = Math.round(level * 12);
+        vuSegs.forEach((seg, idx) => {
+          seg.classList.toggle("lit", idx < litCount);
+          seg.classList.toggle("peak", idx < litCount && idx >= 9);
+        });
+      }
+
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+      function playTick(progress) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(520 + progress * 240, t);
+        gain.gain.setValueAtTime(0.055, t);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.032);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.035);
+      }
+      function playChime() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const t = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t + idx * 0.055);
+          gain.gain.setValueAtTime(0.06, t + idx * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t + idx * 0.055 + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t + idx * 0.055);
+          osc.stop(t + idx * 0.055 + 0.30);
+        });
+      }
+
+      const pad2 = (n) => String(n).padStart(2, "0");
+
+      function renderStudent(stu, pop = false) {
+        if (!stu) {
+          readoutMain.textContent = "--";
+          readoutMain.classList.remove("name-mode");
+          readoutSub.textContent = "点下方「点名」试一下";
+          return;
+        }
+        if (state.primaryMode === "number") {
+          readoutMain.textContent = pad2(stu.no);
+          readoutMain.classList.remove("name-mode");
+          readoutSub.textContent = stu.name;
+        } else {
+          readoutMain.textContent = stu.name;
+          readoutMain.classList.add("name-mode");
+          readoutSub.textContent = pad2(stu.no) + " 号";
+        }
+        if (pop) {
+          readoutMain.classList.add("pop");
+          setTimeout(() => readoutMain.classList.remove("pop"), 170);
+        }
+      }
+
+      function renderDeck() {
+        const roster = ROSTERS[state.cls].students;
+        const drawnNos = state.drawn[state.cls];
+        const total = roster.length;
+        const drawnCount = drawnNos.length;
+        const remainCount = total - drawnCount;
+        const ratio = drawnCount / total;
+
+        odometer.textContent = `已抽 ${pad2(drawnCount)} / ${pad2(total)}`;
+        leftCount.textContent = `剩 ${remainCount}`;
+        rightCount.textContent = `已 ${drawnCount}`;
+        leftTape.setAttribute("r", (16 + (1 - ratio) * 18).toFixed(1));
+        rightTape.setAttribute("r", (16 + ratio * 18).toFixed(1));
+
+        const lastNo = state.lastPicked[state.cls];
+        const lastStu = roster.find((s) => s.no === lastNo) || null;
+        if (!state.rolling) {
+          renderStudent(lastStu);
+          statusDot.className = "status-dot" + (lastStu ? " done" : "");
+          statusText.textContent = remainCount === 0
+            ? "本轮已全部抽完"
+            : (lastStu ? `有请 ${lastStu.name}（${pad2(lastStu.no)} 号）` : "待机 · 虚构示例名单");
+        }
+
+        pickBtn.disabled = state.rolling || remainCount === 0;
+        absentBtn.disabled = state.rolling || !lastStu || remainCount === 0;
+        resetBtn.disabled = state.rolling || drawnCount === 0;
+
+        drawnList.innerHTML = "";
+        if (drawnCount === 0) {
+          const hint = document.createElement("span");
+          hint.textContent = "本轮已抽名单会显示在这里，点任意姓名可放回";
+          drawnList.appendChild(hint);
+        } else {
+          drawnNos.forEach((no) => {
+            const stu = roster.find((s) => s.no === no);
+            if (!stu) return;
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "drawn-chip";
+            chip.title = "点击放回本轮点名池";
+            chip.textContent = `${pad2(stu.no)} ${stu.name}`;
+            chip.addEventListener("click", () => {
+              if (state.rolling) return;
+              state.drawn[state.cls] = state.drawn[state.cls].filter((x) => x !== no);
+              if (state.lastPicked[state.cls] === no) {
+                const arr = state.drawn[state.cls];
+                state.lastPicked[state.cls] = arr.length ? arr[arr.length - 1] : null;
+              }
+              renderDeck();
+            });
+            drawnList.appendChild(chip);
+          });
+        }
+      }
+
+      function startRoll(isAbsentRepick = false) {
+        if (state.rolling) return;
+        const roster = ROSTERS[state.cls].students;
+        if (isAbsentRepick && state.lastPicked[state.cls] != null) {
+          const prev = state.lastPicked[state.cls];
+          state.drawn[state.cls] = state.drawn[state.cls].filter((x) => x !== prev);
+        }
+        const pool = roster.filter((s) => !state.drawn[state.cls].includes(s.no));
+        if (!pool.length) return;
+
+        const target = pool[Math.floor(Math.random() * pool.length)];
+        state.rolling = true;
+        statusDot.className = "status-dot rolling";
+        statusText.textContent = "正在抽取…";
+        pickBtn.disabled = true;
+        absentBtn.disabled = true;
+        resetBtn.disabled = true;
+
+        const duration = 1150;
+        const start = performance.now();
+        let lastTick = 0;
+
+        function frame(now) {
+          const elapsed = now - start;
+          const p = Math.min(1, elapsed / duration);
+          const ease = 1 - Math.pow(1 - p, 3);
+          const speed = (1 - ease) * 16 + 1.2;
+          state.angle = (state.angle + speed) % 360;
+          leftReel.setAttribute("transform", `rotate(${state.angle.toFixed(1)} 40 40)`);
+          rightReel.setAttribute("transform", `rotate(${state.angle.toFixed(1)} 40 40)`);
+
+          const tickInterval = 42 + ease * 130;
+          if (now - lastTick >= tickInterval) {
+            lastTick = now;
+            const preview = pool[Math.floor(Math.random() * pool.length)];
+            renderStudent(preview);
+            setVU(0.35 + (1 - p) * 0.55 + Math.random() * 0.15);
+            playTick(p);
+          }
+
+          if (p < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            state.rolling = false;
+            state.drawn[state.cls].push(target.no);
+            state.lastPicked[state.cls] = target.no;
+            setVU(1);
+            playChime();
+            renderStudent(target, true);
+            renderDeck();
+            setTimeout(() => setVU(0), 420);
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+
+      pickBtn.addEventListener("click", () => startRoll(false));
+      absentBtn.addEventListener("click", () => startRoll(true));
+      resetBtn.addEventListener("click", () => {
+        if (state.rolling) return;
+        state.drawn[state.cls] = [];
+        state.lastPicked[state.cls] = null;
+        setVU(0);
+        renderDeck();
+      });
+
+      primaryToggle.addEventListener("click", () => {
+        state.primaryMode = state.primaryMode === "number" ? "name" : "number";
+        primaryToggle.textContent = state.primaryMode === "number" ? "学号为主" : "姓名为主";
+        renderDeck();
+      });
+
+      soundToggle.addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        soundToggle.textContent = state.soundOn ? "音效 开" : "音效 关";
+        soundToggle.classList.toggle("on", state.soundOn);
+      });
+
+      document.querySelectorAll(".class-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          if (state.rolling || tab.dataset.cls === state.cls) return;
+          document.querySelectorAll(".class-tab").forEach((t) => {
+            t.classList.remove("active");
+            t.setAttribute("aria-selected", "false");
+          });
+          tab.classList.add("active");
+          tab.setAttribute("aria-selected", "true");
+          tapeWell.classList.add("swapping");
+          setTimeout(() => {
+            state.cls = tab.dataset.cls;
+            renderDeck();
+            tapeWell.classList.remove("swapping");
+          }, 150);
+        });
+      });
+
+      renderDeck();
+    })();
+  </script>
+</body>
+</html>
