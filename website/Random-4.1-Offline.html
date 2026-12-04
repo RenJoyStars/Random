@@ -694,6 +694,75 @@
       .name-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .stage-big { font-size: 52px; }
     }
+
+    /* Mini Floating Capsule Mode (1:1 macOS 4.1) */
+    .mini-shell { display: none; }
+    body.mini-mode { background: var(--surface); overflow: hidden; }
+    body.mini-mode .app, body.mini-mode .drop-mask, body.mini-mode .drawer-backdrop { display: none !important; }
+    body.mini-mode .mini-shell {
+      display: flex; align-items: center; gap: 8px;
+      width: 100vw; height: 100vh; padding: 0 8px 0 10px;
+      background: var(--surface); color: var(--ink);
+      border: 1px solid var(--line-2); border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.16);
+      user-select: none; -webkit-app-region: drag;
+    }
+    body.mini-mode.mini-web { background: var(--bg); }
+    body.mini-mode.mini-web .mini-shell {
+      position: fixed; top: 18px; right: 18px; z-index: 99;
+      width: 348px; height: 58px; border-radius: 999px;
+    }
+    .mini-shell.rolling { border-color: var(--accent); }
+    .mini-cls-wrap { position: relative; flex-shrink: 0; -webkit-app-region: no-drag; }
+    .mini-cls-sel {
+      appearance: none; -webkit-appearance: none;
+      height: 30px; padding: 0 10px 0 22px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface-3); color: var(--ink);
+      font-family: var(--mono); font-size: 12px; font-weight: 700;
+      max-width: 100px; outline: none; cursor: pointer;
+    }
+    .mini-cls-dot {
+      position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+      width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3);
+      pointer-events: none;
+    }
+    .mini-cls-dot.mid { background: var(--accent); }
+    .mini-cls-dot.full { background: var(--ok); }
+    .mini-res {
+      flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .mini-res-main {
+      font-family: var(--display); font-size: 17px; font-weight: 800;
+      color: var(--accent); font-variant-numeric: tabular-nums;
+    }
+    .mini-res-name {
+      font-size: 15.5px; font-weight: 700; color: var(--ink);
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .mini-res-idle { display: flex; flex-direction: column; line-height: 1.2; }
+    .mini-res-idle b { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .mini-res-idle span { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+    .mini-acts { display: flex; align-items: center; gap: 5px; flex-shrink: 0; -webkit-app-region: no-drag; }
+    .mini-play {
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent) 55%, var(--accent-dark));
+      color: #FFFFFF; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 10px rgba(0,122,255,0.34);
+      transition: transform 120ms var(--ease), filter 120ms var(--ease);
+    }
+    .mini-play:hover { filter: brightness(1.07); }
+    .mini-play:active { transform: scale(0.93); }
+    .mini-play:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mini-ico {
+      width: 28px; height: 28px; border-radius: 50%; border: none;
+      background: var(--surface-3); color: var(--ink-2);
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background-color 120ms var(--ease), color 120ms var(--ease);
+    }
+    .mini-ico:hover { background: var(--accent-soft); color: var(--accent); }
+    .mini-ico svg { width: 13px; height: 13px; }
   </style>
 </head>
 <body>
@@ -701,6 +770,23 @@
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <div class="toast" id="toast"></div>
   <input type="file" id="fileIn" accept=".randomroster,.json,application/json" style="display:none" />
+
+  <div class="mini-shell" id="miniShell" data-tauri-drag-region>
+    <div class="mini-cls-wrap">
+      <i class="mini-cls-dot" id="miniDot"></i>
+      <select class="mini-cls-sel" id="miniClsSel" title="切换班级"></select>
+    </div>
+    <div class="mini-res" id="miniRes" data-tauri-drag-region></div>
+    <div class="mini-acts">
+      <button class="mini-ico" id="miniAbsentBtn" type="button" title="请假重抽" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+      <button class="mini-play" id="miniPickBtn" type="button" title="点击点名（Ctrl+Enter）"><span style="margin-left:1px">▶</span></button>
+      <button class="mini-ico" id="miniExpandBtn" type="button" title="展开主窗口（Ctrl+Shift+F）">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      </button>
+    </div>
+  </div>
 
   <div class="app">
     <aside class="sidebar" id="sidebar">
@@ -734,6 +820,10 @@
           <span class="tb-sub" id="tbSub"></span>
         </div>
         <div class="tb-right">
+          <button class="tb-btn" id="miniBtn" type="button" title="收起为置顶紧凑胶囊悬浮球（Ctrl+Shift+F）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="3"/><rect x="12" y="12" width="7" height="5" rx="1.5" fill="currentColor"/></svg>
+            <span>Mini 悬浮球</span>
+          </button>
           <button class="tb-btn" id="stageBtn" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
             <span>投屏大屏</span>
@@ -1012,7 +1102,7 @@
             return;
           } catch (e) { toast("打开副屏失败：" + e); return; }
         }
-        const _sb = new Blob(["<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n  <meta charset=\"UTF-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n  <title>Random · 外接大屏舞台</title>\n  <style>\n    :root {\n      --bg: #0A0B0F;\n      --panel: #14161D;\n      --line: rgba(255, 255, 255, 0.10);\n      --ink: #FFFFFF;\n      --sub: rgba(245, 246, 250, 0.72);\n      --muted: rgba(245, 246, 250, 0.42);\n      --accent: #0A84FF;\n      --font: -apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Microsoft YaHei UI\", \"PingFang SC\", sans-serif;\n      --mono: ui-monospace, \"SF Mono\", Consolas, monospace;\n    }\n    * { box-sizing: border-box; margin: 0; padding: 0; }\n    html, body {\n      width: 100%; height: 100%; overflow: hidden;\n      background: radial-gradient(900px 600px at 50% 0%, rgba(10,132,255,0.18), transparent 70%), var(--bg);\n      color: var(--ink);\n      font-family: var(--font);\n      -webkit-font-smoothing: antialiased;\n      user-select: none;\n    }\n    .stage {\n      width: 100%; height: 100%;\n      display: flex; flex-direction: column;\n      align-items: center; justify-content: center;\n      padding: 48px;\n      position: relative;\n    }\n    .top-bar {\n      position: absolute; top: 28px; left: 36px; right: 36px;\n      display: flex; align-items: center; justify-content: space-between;\n      font-family: var(--mono); font-size: 15px; color: var(--muted);\n    }\n    .class-pill {\n      display: inline-flex; align-items: center; gap: 10px;\n      background: rgba(255,255,255,0.06);\n      border: 1px solid var(--line);\n      padding: 8px 18px; border-radius: 999px;\n      color: var(--sub); font-family: var(--font); font-weight: 600; font-size: 16px;\n    }\n    .dot {\n      width: 8px; height: 8px; border-radius: 50%; background: var(--accent);\n    }\n    .card {\n      width: min(92vw, 1080px);\n      min-height: min(62vh, 520px);\n      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));\n      border: 1px solid var(--line);\n      border-radius: 32px;\n      display: flex; flex-direction: column;\n      align-items: center; justify-content: center;\n      padding: 48px 40px;\n      text-align: center;\n      box-shadow: 0 32px 96px rgba(0, 0, 0, 0.55);\n    }\n    .single-main {\n      font-size: clamp(96px, 18vw, 220px);\n      font-weight: 800;\n      line-height: 1;\n      letter-spacing: -0.04em;\n      font-variant-numeric: tabular-nums;\n      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);\n    }\n    .single-main.name-mode {\n      font-size: clamp(72px, 13vw, 168px);\n      letter-spacing: 0.03em;\n    }\n    .single-main.pop { transform: scale(1.06); }\n    .single-sub {\n      margin-top: 18px;\n      font-size: clamp(32px, 5.2vw, 64px);\n      font-weight: 600;\n      color: #4DA3FF;\n      letter-spacing: 0.03em;\n    }\n    .multi-grid {\n      display: grid;\n      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));\n      gap: 20px;\n      width: 100%;\n    }\n    .multi-item {\n      background: rgba(255,255,255,0.05);\n      border: 1px solid var(--line);\n      border-radius: 20px;\n      padding: 24px 16px;\n    }\n    .multi-no {\n      font-size: clamp(40px, 5vw, 64px);\n      font-weight: 800;\n      font-variant-numeric: tabular-nums;\n      line-height: 1.05;\n    }\n    .multi-name {\n      margin-top: 8px;\n      font-size: clamp(22px, 2.6vw, 32px);\n      font-weight: 600;\n      color: #4DA3FF;\n    }\n    .hint {\n      position: absolute; bottom: 24px;\n      font-size: 13px; color: var(--muted);\n    }\n  </style>\n</head>\n<body>\n  <div class=\"stage\">\n    <div class=\"top-bar\">\n      <div class=\"class-pill\"><i class=\"dot\"></i><span id=\"clsTitle\">等待主控台同步</span></div>\n      <span id=\"progressText\"></span>\n    </div>\n\n    <div class=\"card\" id=\"card\">\n      <div class=\"single-main\" id=\"mainVal\">--</div>\n      <div class=\"single-sub\" id=\"subVal\">Random 外接舞台已就绪</div>\n    </div>\n\n    <div class=\"hint\">按 F11 全屏 · 仅展示中签结果，不显示主控台</div>\n  </div>\n\n  <script>\n    (() => {\n      const clsTitle = document.getElementById(\"clsTitle\");\n      const progressText = document.getElementById(\"progressText\");\n      const card = document.getElementById(\"card\");\n\n      function renderPayload(p) {\n        if (!p) return;\n        clsTitle.textContent = p.classTitle || \"Random 外接舞台\";\n        progressText.textContent = p.progress || \"\";\n        const items = Array.isArray(p.items) ? p.items : [];\n        if (items.length === 0) {\n          card.innerHTML = `<div class=\"single-main\">--</div><div class=\"single-sub\">${p.status || \"等待点名\"}</div>`;\n          return;\n        }\n        if (items.length === 1) {\n          const it = items[0];\n          const isName = p.primaryMode === \"name\";\n          const main = isName ? it.name : it.noText;\n          const sub = isName ? (it.noText + \" 号\") : it.name;\n          card.innerHTML = `<div class=\"single-main ${isName ? \"name-mode\" : \"\"} ${p.settled ? \"pop\" : \"\"}\">${main}</div><div class=\"single-sub\">${sub}</div>`;\n          return;\n        }\n        card.innerHTML = `<div class=\"multi-grid\">${items.map((it) => `\n          <div class=\"multi-item\">\n            <div class=\"multi-no\">${p.primaryMode === \"name\" ? it.name : it.noText}</div>\n            <div class=\"multi-name\">${p.primaryMode === \"name\" ? (it.noText + \" 号\") : it.name}</div>\n          </div>`).join(\"\")}</div>`;\n      }\n\n      // 1. BroadcastChannel (Web / PWA)\n      if (\"BroadcastChannel\" in window) {\n        const bc = new BroadcastChannel(\"random-stage-v1\");\n        bc.onmessage = (e) => renderPayload(e.data);\n        bc.postMessage({ type: \"stage-ready\" });\n      }\n      // 2. localStorage fallback (works on file:// double-click!)\n      window.addEventListener(\"storage\", (e) => {\n        if (e.key === \"random_stage_payload\" && e.newValue) {\n          try { renderPayload(JSON.parse(e.newValue)); } catch {}\n        }\n      });\n      try {\n        const cached = localStorage.getItem(\"random_stage_payload\");\n        if (cached) renderPayload(JSON.parse(cached));\n      } catch {}\n\n      // 3. Tauri 2 native event listener (when running inside Windows .exe)\n      if (window.__TAURI__ && window.__TAURI__.event) {\n        window.__TAURI__.event.listen(\"stage-update\", (ev) => renderPayload(ev.payload));\n      }\n    })();\n  <\/script>\n</body>\n</html>\n"], { type: "text/html;charset=utf-8" }); stageWin = window.open(URL.createObjectURL(_sb), "random_external_stage", "width=1024,height=680");
+        stageWin = window.open("stage.html", "random_external_stage", "width=1024,height=680");
         if (!stageWin) toast("浏览器拦截了弹窗，请允许弹出窗口");
         else { toast("已打开大屏舞台，拖到教室副屏按 F11 全屏"); const cls = getCls(); if (cls) setTimeout(() => syncStage(cls, lastPickBatch, true), 380); }
       }
@@ -1338,6 +1428,17 @@
                 screen.innerHTML = `<div class="ro-m-nums">${prev.map((s) => fmtNo(s.no)).join(" · ")}</div><div class="ro-m-names">${prev.map((s) => s.name).join("、")}</div>`;
               }
             }
+            if (miniActive && miniRes) {
+              if (take === 1) {
+                const s = prev[0];
+                miniRes.innerHTML = state.primaryMode === "name"
+                  ? `<span class="mini-res-name">${s.name}</span><span class="mini-res-main" style="font-size:13px">${fmtNo(s.no)}号</span>`
+                  : `<span class="mini-res-main">${fmtNo(s.no)}号</span><span class="mini-res-name">${s.name}</span>`;
+              } else {
+                const shown = prev.slice(0, 2).map((s) => `${fmtNo(s.no)} ${s.name}`).join(" · ");
+                miniRes.innerHTML = `<span class="mini-res-name" style="font-size:13.5px">${shown}${prev.length > 2 ? " +" + (prev.length - 2) : ""}</span>`;
+              }
+            }
             setVU(0.35 + (1 - p) * 0.58 + Math.random() * 0.12);
             playTick(p);
           }
@@ -1353,7 +1454,7 @@
             logHist("点名", cls.title, winners.map((w) => `${fmtNo(w.no)} ${w.name}`).join("、"));
             playChime(); speak(winners.map((w) => w.name));
             syncStage(cls, winners, true);
-            renderSidebar(); renderClassroom(true);
+            renderSidebar(); renderClassroom(true); renderMiniBar();
           }
         }
         requestAnimationFrame(step);
@@ -1719,11 +1820,89 @@
         };
       }
 
+      let miniActive = false;
+      const miniShell = document.getElementById("miniShell");
+      const miniDot = document.getElementById("miniDot");
+      const miniClsSel = document.getElementById("miniClsSel");
+      const miniRes = document.getElementById("miniRes");
+      const miniPickBtn = document.getElementById("miniPickBtn");
+      const miniAbsentBtn = document.getElementById("miniAbsentBtn");
+      const miniExpandBtn = document.getElementById("miniExpandBtn");
+
+      function renderMiniBar() {
+        if (!miniShell) return;
+        const cls = getCls();
+        miniShell.classList.toggle("rolling", rolling);
+        miniClsSel.innerHTML = state.classes.map((c) => {
+          const dc = (state.drawnByClass[c.id] || []).length;
+          return `<option value="${c.id}" ${cls && c.id === cls.id ? "selected" : ""}>${c.title} (${dc}/${c.students.length})</option>`;
+        }).join("");
+        if (!cls) {
+          miniDot.className = "mini-cls-dot";
+          miniRes.innerHTML = `<div class="mini-res-idle"><b>无名单</b><span>展开导入</span></div>`;
+          miniPickBtn.disabled = true;
+          miniAbsentBtn.style.display = "none";
+          return;
+        }
+        const dc = (state.drawnByClass[cls.id] || []).length;
+        const tot = cls.students.length;
+        const rem = Math.max(0, tot - dc);
+        miniDot.className = "mini-cls-dot " + (dc === 0 ? "" : (dc >= tot ? "full" : "mid"));
+        miniPickBtn.disabled = rolling || (state.noRepeat && rem === 0);
+        miniAbsentBtn.style.display = (lastPickBatch.length && !rolling && !(state.noRepeat && rem === 0)) ? "inline-flex" : "none";
+        if (!lastPickBatch.length) {
+          miniRes.innerHTML = `<div class="mini-res-idle"><b>点击右侧点名</b><span>余 ${rem} / ${tot} 人</span></div>`;
+        } else if (lastPickBatch.length === 1) {
+          const s = lastPickBatch[0];
+          miniRes.innerHTML = state.primaryMode === "name"
+            ? `<span class="mini-res-name">${s.name}</span><span class="mini-res-main" style="font-size:13px">${fmtNo(s.no)}号</span>`
+            : `<span class="mini-res-main">${fmtNo(s.no)}号</span><span class="mini-res-name">${s.name}</span>`;
+        } else {
+          const shown = lastPickBatch.slice(0, 2).map((s) => `${fmtNo(s.no)} ${s.name}`).join(" · ");
+          const more = lastPickBatch.length > 2 ? ` +${lastPickBatch.length - 2}` : "";
+          miniRes.innerHTML = `<span class="mini-res-name" style="font-size:13.5px">${shown}${more}</span>`;
+        }
+      }
+
+      async function setMiniMode(on) {
+        miniActive = on;
+        const isTauri = Boolean(window.__TAURI__ && window.__TAURI__.core);
+        if (on) {
+          if (!state.selected.startsWith("cls:") && state.classes.length) {
+            const cid = state.activeClassId || state.classes[0].id;
+            state.activeClassId = cid; state.selected = `cls:${cid}`; save();
+          }
+          document.body.classList.add("mini-mode");
+          if (!isTauri) document.body.classList.add("mini-web");
+          renderMiniBar();
+          if (isTauri) {
+            try { await window.__TAURI__.core.invoke("enter_mini_mode"); } catch {}
+          }
+        } else {
+          document.body.classList.remove("mini-mode", "mini-web");
+          if (isTauri) {
+            try { await window.__TAURI__.core.invoke("exit_mini_mode"); } catch {}
+          }
+          renderAll();
+        }
+      }
+
+      miniClsSel.onchange = () => {
+        if (rolling) return;
+        state.activeClassId = miniClsSel.value;
+        state.selected = `cls:${miniClsSel.value}`;
+        lastPickBatch = []; save(); renderAll(); renderMiniBar();
+      };
+      miniPickBtn.onclick = () => runPick(false);
+      miniAbsentBtn.onclick = () => runPick(true);
+      miniExpandBtn.onclick = () => setMiniMode(false);
+
       function renderAll() {
         renderSidebar();
         if (state.selected === "history") renderHistory();
         else if (state.selected.startsWith("tool:")) renderTool(state.selected.slice(5));
         else renderClassroom(false);
+        if (miniActive) renderMiniBar();
       }
 
       // Import, Drag & Drop, Toolbar, Theme, Shortcuts
@@ -1749,6 +1928,7 @@
       window.addEventListener("dragleave", () => { dd = Math.max(0, dd - 1); if (!dd) dropMask.classList.remove("show"); });
       window.addEventListener("drop", (e) => { e.preventDefault(); dd = 0; dropMask.classList.remove("show"); if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
 
+      document.getElementById("miniBtn").onclick = () => setMiniMode(!miniActive);
       document.getElementById("stageBtn").onclick = openStage;
       const soundBtn = document.getElementById("soundBtn"), speechBtn = document.getElementById("speechBtn");
       function syncTB() {
@@ -1768,6 +1948,7 @@
 
       window.addEventListener("keydown", (e) => {
         if (!(e.metaKey || e.ctrlKey)) return;
+        if (e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); setMiniMode(!miniActive); return; }
         if (e.key === "Enter" || e.key.toLowerCase() === "r") {
           if (state.selected.startsWith("cls:") || state.selected === "classroom") { e.preventDefault(); runPick(false); }
         } else if (e.key.toLowerCase() === "z") {

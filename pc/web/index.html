@@ -695,6 +695,75 @@
       .name-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .stage-big { font-size: 52px; }
     }
+
+    /* Mini Floating Capsule Mode (1:1 macOS 4.1) */
+    .mini-shell { display: none; }
+    body.mini-mode { background: var(--surface); overflow: hidden; }
+    body.mini-mode .app, body.mini-mode .drop-mask, body.mini-mode .drawer-backdrop { display: none !important; }
+    body.mini-mode .mini-shell {
+      display: flex; align-items: center; gap: 8px;
+      width: 100vw; height: 100vh; padding: 0 8px 0 10px;
+      background: var(--surface); color: var(--ink);
+      border: 1px solid var(--line-2); border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.16);
+      user-select: none; -webkit-app-region: drag;
+    }
+    body.mini-mode.mini-web { background: var(--bg); }
+    body.mini-mode.mini-web .mini-shell {
+      position: fixed; top: 18px; right: 18px; z-index: 99;
+      width: 348px; height: 58px; border-radius: 999px;
+    }
+    .mini-shell.rolling { border-color: var(--accent); }
+    .mini-cls-wrap { position: relative; flex-shrink: 0; -webkit-app-region: no-drag; }
+    .mini-cls-sel {
+      appearance: none; -webkit-appearance: none;
+      height: 30px; padding: 0 10px 0 22px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface-3); color: var(--ink);
+      font-family: var(--mono); font-size: 12px; font-weight: 700;
+      max-width: 100px; outline: none; cursor: pointer;
+    }
+    .mini-cls-dot {
+      position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+      width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3);
+      pointer-events: none;
+    }
+    .mini-cls-dot.mid { background: var(--accent); }
+    .mini-cls-dot.full { background: var(--ok); }
+    .mini-res {
+      flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .mini-res-main {
+      font-family: var(--display); font-size: 17px; font-weight: 800;
+      color: var(--accent); font-variant-numeric: tabular-nums;
+    }
+    .mini-res-name {
+      font-size: 15.5px; font-weight: 700; color: var(--ink);
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .mini-res-idle { display: flex; flex-direction: column; line-height: 1.2; }
+    .mini-res-idle b { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .mini-res-idle span { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+    .mini-acts { display: flex; align-items: center; gap: 5px; flex-shrink: 0; -webkit-app-region: no-drag; }
+    .mini-play {
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent) 55%, var(--accent-dark));
+      color: #FFFFFF; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 10px rgba(0,122,255,0.34);
+      transition: transform 120ms var(--ease), filter 120ms var(--ease);
+    }
+    .mini-play:hover { filter: brightness(1.07); }
+    .mini-play:active { transform: scale(0.93); }
+    .mini-play:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mini-ico {
+      width: 28px; height: 28px; border-radius: 50%; border: none;
+      background: var(--surface-3); color: var(--ink-2);
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background-color 120ms var(--ease), color 120ms var(--ease);
+    }
+    .mini-ico:hover { background: var(--accent-soft); color: var(--accent); }
+    .mini-ico svg { width: 13px; height: 13px; }
   </style>
 </head>
 <body>
@@ -702,6 +771,23 @@
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <div class="toast" id="toast"></div>
   <input type="file" id="fileIn" accept=".randomroster,.json,application/json" style="display:none" />
+
+  <div class="mini-shell" id="miniShell" data-tauri-drag-region>
+    <div class="mini-cls-wrap">
+      <i class="mini-cls-dot" id="miniDot"></i>
+      <select class="mini-cls-sel" id="miniClsSel" title="切换班级"></select>
+    </div>
+    <div class="mini-res" id="miniRes" data-tauri-drag-region></div>
+    <div class="mini-acts">
+      <button class="mini-ico" id="miniAbsentBtn" type="button" title="请假重抽" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+      <button class="mini-play" id="miniPickBtn" type="button" title="点击点名（Ctrl+Enter）"><span style="margin-left:1px">▶</span></button>
+      <button class="mini-ico" id="miniExpandBtn" type="button" title="展开主窗口（Ctrl+Shift+F）">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      </button>
+    </div>
+  </div>
 
   <div class="app">
     <aside class="sidebar" id="sidebar">
@@ -735,6 +821,10 @@
           <span class="tb-sub" id="tbSub"></span>
         </div>
         <div class="tb-right">
+          <button class="tb-btn" id="miniBtn" type="button" title="收起为置顶紧凑胶囊悬浮球（Ctrl+Shift+F）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="3"/><rect x="12" y="12" width="7" height="5" rx="1.5" fill="currentColor"/></svg>
+            <span>Mini 悬浮球</span>
+          </button>
           <button class="tb-btn" id="stageBtn" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
             <span>投屏大屏</span>
@@ -1339,6 +1429,17 @@
                 screen.innerHTML = `<div class="ro-m-nums">${prev.map((s) => fmtNo(s.no)).join(" · ")}</div><div class="ro-m-names">${prev.map((s) => s.name).join("、")}</div>`;
               }
             }
+            if (miniActive && miniRes) {
+              if (take === 1) {
+                const s = prev[0];
+                miniRes.innerHTML = state.primaryMode === "name"
+                  ? `<span class="mini-res-name">${s.name}</span><span class="mini-res-main" style="font-size:13px">${fmtNo(s.no)}号</span>`
+                  : `<span class="mini-res-main">${fmtNo(s.no)}号</span><span class="mini-res-name">${s.name}</span>`;
+              } else {
+                const shown = prev.slice(0, 2).map((s) => `${fmtNo(s.no)} ${s.name}`).join(" · ");
+                miniRes.innerHTML = `<span class="mini-res-name" style="font-size:13.5px">${shown}${prev.length > 2 ? " +" + (prev.length - 2) : ""}</span>`;
+              }
+            }
             setVU(0.35 + (1 - p) * 0.58 + Math.random() * 0.12);
             playTick(p);
           }
@@ -1354,7 +1455,7 @@
             logHist("点名", cls.title, winners.map((w) => `${fmtNo(w.no)} ${w.name}`).join("、"));
             playChime(); speak(winners.map((w) => w.name));
             syncStage(cls, winners, true);
-            renderSidebar(); renderClassroom(true);
+            renderSidebar(); renderClassroom(true); renderMiniBar();
           }
         }
         requestAnimationFrame(step);
@@ -1720,11 +1821,89 @@
         };
       }
 
+      let miniActive = false;
+      const miniShell = document.getElementById("miniShell");
+      const miniDot = document.getElementById("miniDot");
+      const miniClsSel = document.getElementById("miniClsSel");
+      const miniRes = document.getElementById("miniRes");
+      const miniPickBtn = document.getElementById("miniPickBtn");
+      const miniAbsentBtn = document.getElementById("miniAbsentBtn");
+      const miniExpandBtn = document.getElementById("miniExpandBtn");
+
+      function renderMiniBar() {
+        if (!miniShell) return;
+        const cls = getCls();
+        miniShell.classList.toggle("rolling", rolling);
+        miniClsSel.innerHTML = state.classes.map((c) => {
+          const dc = (state.drawnByClass[c.id] || []).length;
+          return `<option value="${c.id}" ${cls && c.id === cls.id ? "selected" : ""}>${c.title} (${dc}/${c.students.length})</option>`;
+        }).join("");
+        if (!cls) {
+          miniDot.className = "mini-cls-dot";
+          miniRes.innerHTML = `<div class="mini-res-idle"><b>无名单</b><span>展开导入</span></div>`;
+          miniPickBtn.disabled = true;
+          miniAbsentBtn.style.display = "none";
+          return;
+        }
+        const dc = (state.drawnByClass[cls.id] || []).length;
+        const tot = cls.students.length;
+        const rem = Math.max(0, tot - dc);
+        miniDot.className = "mini-cls-dot " + (dc === 0 ? "" : (dc >= tot ? "full" : "mid"));
+        miniPickBtn.disabled = rolling || (state.noRepeat && rem === 0);
+        miniAbsentBtn.style.display = (lastPickBatch.length && !rolling && !(state.noRepeat && rem === 0)) ? "inline-flex" : "none";
+        if (!lastPickBatch.length) {
+          miniRes.innerHTML = `<div class="mini-res-idle"><b>点击右侧点名</b><span>余 ${rem} / ${tot} 人</span></div>`;
+        } else if (lastPickBatch.length === 1) {
+          const s = lastPickBatch[0];
+          miniRes.innerHTML = state.primaryMode === "name"
+            ? `<span class="mini-res-name">${s.name}</span><span class="mini-res-main" style="font-size:13px">${fmtNo(s.no)}号</span>`
+            : `<span class="mini-res-main">${fmtNo(s.no)}号</span><span class="mini-res-name">${s.name}</span>`;
+        } else {
+          const shown = lastPickBatch.slice(0, 2).map((s) => `${fmtNo(s.no)} ${s.name}`).join(" · ");
+          const more = lastPickBatch.length > 2 ? ` +${lastPickBatch.length - 2}` : "";
+          miniRes.innerHTML = `<span class="mini-res-name" style="font-size:13.5px">${shown}${more}</span>`;
+        }
+      }
+
+      async function setMiniMode(on) {
+        miniActive = on;
+        const isTauri = Boolean(window.__TAURI__ && window.__TAURI__.core);
+        if (on) {
+          if (!state.selected.startsWith("cls:") && state.classes.length) {
+            const cid = state.activeClassId || state.classes[0].id;
+            state.activeClassId = cid; state.selected = `cls:${cid}`; save();
+          }
+          document.body.classList.add("mini-mode");
+          if (!isTauri) document.body.classList.add("mini-web");
+          renderMiniBar();
+          if (isTauri) {
+            try { await window.__TAURI__.core.invoke("enter_mini_mode"); } catch {}
+          }
+        } else {
+          document.body.classList.remove("mini-mode", "mini-web");
+          if (isTauri) {
+            try { await window.__TAURI__.core.invoke("exit_mini_mode"); } catch {}
+          }
+          renderAll();
+        }
+      }
+
+      miniClsSel.onchange = () => {
+        if (rolling) return;
+        state.activeClassId = miniClsSel.value;
+        state.selected = `cls:${miniClsSel.value}`;
+        lastPickBatch = []; save(); renderAll(); renderMiniBar();
+      };
+      miniPickBtn.onclick = () => runPick(false);
+      miniAbsentBtn.onclick = () => runPick(true);
+      miniExpandBtn.onclick = () => setMiniMode(false);
+
       function renderAll() {
         renderSidebar();
         if (state.selected === "history") renderHistory();
         else if (state.selected.startsWith("tool:")) renderTool(state.selected.slice(5));
         else renderClassroom(false);
+        if (miniActive) renderMiniBar();
       }
 
       // Import, Drag & Drop, Toolbar, Theme, Shortcuts
@@ -1750,6 +1929,7 @@
       window.addEventListener("dragleave", () => { dd = Math.max(0, dd - 1); if (!dd) dropMask.classList.remove("show"); });
       window.addEventListener("drop", (e) => { e.preventDefault(); dd = 0; dropMask.classList.remove("show"); if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
 
+      document.getElementById("miniBtn").onclick = () => setMiniMode(!miniActive);
       document.getElementById("stageBtn").onclick = openStage;
       const soundBtn = document.getElementById("soundBtn"), speechBtn = document.getElementById("speechBtn");
       function syncTB() {
@@ -1769,6 +1949,7 @@
 
       window.addEventListener("keydown", (e) => {
         if (!(e.metaKey || e.ctrlKey)) return;
+        if (e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); setMiniMode(!miniActive); return; }
         if (e.key === "Enter" || e.key.toLowerCase() === "r") {
           if (state.selected.startsWith("cls:") || state.selected === "classroom") { e.preventDefault(); runPick(false); }
         } else if (e.key.toLowerCase() === "z") {
