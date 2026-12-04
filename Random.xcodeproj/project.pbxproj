@@ -25,6 +25,7 @@
 		C1949C6510AA282CB6EF5F8C /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3566EB32DFF6D529E9250D7A /* HistoryView.swift */; };
 		49E90B00956BD92C98B608D1 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2052E6803097DFF8032DE202 /* SettingsView.swift */; };
 		2035E47E6E76B5D9ED4147DF /* ExternalStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30F25A18D35B6B6EDBBF4F52 /* ExternalStage.swift */; };
+		887D2A7D387290BF4E65169C /* MiniFloatingWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AEF0D255C4D69CF1077A51F /* MiniFloatingWindow.swift */; };
 		59FCAEB4B0BB42AC7A70131C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1D429F3CF616D3FF74FB2263 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -47,6 +48,7 @@
 		3566EB32DFF6D529E9250D7A /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		2052E6803097DFF8032DE202 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		30F25A18D35B6B6EDBBF4F52 /* ExternalStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalStage.swift; sourceTree = "<group>"; };
+		4AEF0D255C4D69CF1077A51F /* MiniFloatingWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniFloatingWindow.swift; sourceTree = "<group>"; };
 		1D429F3CF616D3FF74FB2263 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		76EC1F01AA5B45BB18FE63FF /* Random.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Random.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -91,6 +93,7 @@
 				3566EB32DFF6D529E9250D7A /* HistoryView.swift */,
 				2052E6803097DFF8032DE202 /* SettingsView.swift */,
 				30F25A18D35B6B6EDBBF4F52 /* ExternalStage.swift */,
+				4AEF0D255C4D69CF1077A51F /* MiniFloatingWindow.swift */,
 				1D429F3CF616D3FF74FB2263 /* Assets.xcassets */,
 			);
 			path = Random;
@@ -191,6 +194,7 @@
 				C1949C6510AA282CB6EF5F8C /* HistoryView.swift in Sources */,
 				49E90B00956BD92C98B608D1 /* SettingsView.swift in Sources */,
 				2035E47E6E76B5D9ED4147DF /* ExternalStage.swift in Sources */,
+				887D2A7D387290BF4E65169C /* MiniFloatingWindow.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

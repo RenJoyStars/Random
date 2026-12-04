@@ -32,6 +32,7 @@ struct RootView: View {
     @State private var expandedGrades: Set<String> = []
     @State private var hostWindow: NSWindow?
     @State private var stageController = ExternalStageController.shared
+    @State private var miniController = MiniFloatingController.shared
     @State private var showStagePopover = false
 
     var body: some View {
@@ -55,6 +56,7 @@ struct RootView: View {
         .background(WindowAccessor { win in
             hostWindow = win
             stageController.attachHostWindow(win)
+            miniController.attachHostWindow(win)
         })
         // 直接把 .randomroster / .json 名单文件拖进窗口即可导入
         .onDrop(of: [.fileURL], isTargeted: nil) { handleDrop($0) }
@@ -447,6 +449,15 @@ struct RootView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                miniController.toggle(from: hostWindow)
+            } label: {
+                Label("Mini 悬浮球", systemImage: "pip.enter")
+            }
+            .help("收起为紧凑胶囊悬浮球，浮于 PPT 之上随时点名（⇧⌘F）")
+        }
+
         ToolbarItem(placement: .primaryAction) {
             Button {
                 stageController.refreshDisplays()

@@ -91,6 +91,11 @@ struct RandomApp: App {
             .keyboardShortcut(.escape, modifiers: [])
             .disabled(!(model.externalStageActive && model.externalStageVisible))
 
+            Button(MiniFloatingController.shared.isActive ? "展开主窗口" : "Mini 悬浮球模式") {
+                MiniFloatingController.shared.toggle()
+            }
+            .keyboardShortcut("f", modifiers: [.command, .shift])
+
             Divider()
 
             Button("清空当前记录") {
@@ -133,6 +138,14 @@ struct RandomApp: App {
                 alert.informativeText = result.message
                 alert.runModal()
             }
+        }
+
+        func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+            if MiniFloatingController.shared.isActive {
+                MiniFloatingController.shared.exitMini(restoreMainWindow: true)
+                return false
+            }
+            return true
         }
     }
 }

@@ -34,6 +34,7 @@ SWIFT_FILES = [
     "HistoryView.swift",
     "SettingsView.swift",
     "ExternalStage.swift",
+    "MiniFloatingWindow.swift",
 ]
 ASSETS = "Assets.xcassets"
 
