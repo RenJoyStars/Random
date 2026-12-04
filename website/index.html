@@ -1019,8 +1019,8 @@
         <h1>课堂点名，就该这么干净</h1>
         <p class="hero-sub">中学老师写的开源课堂点名工具</p>
         <div class="cta-row">
-          <a class="btn-primary" href="app/" target="_blank" rel="noopener">在线使用 ↗</a>
-          <a class="btn-ghost" href="#download">下载客户端 ↓</a>
+          <a class="btn-primary" href="app/" target="_blank" rel="noopener">在线使用</a>
+          <a class="btn-ghost" href="#download">下载客户端</a>
         </div>
 
         <!-- Grand Interactive macOS Window -->
@@ -1252,12 +1252,8 @@ https://renqiaoyi.cn/random/SKILL.md
             <a class="btn-ghost" href="https://github.com/RenJoyStars/Random/actions/workflows/build-windows.yml" target="_blank" rel="noopener">Windows 版</a>
             <a class="btn-ghost" href="Random-4.1-Offline.html" download="Random-4.1-离线版.html">本地网页离线版</a>
           </div>
-          <div class="cmd-strip">
-            <code id="xattrCmd">xattr -cr /Applications/Random.app</code>
-            <button class="copy-btn" id="copyCmd" type="button">复制</button>
-          </div>
           <div class="cmd-pledge">全部代码开源可查 · 100% 本地运行 · 绝不上传任何学生名单</div>
-          <div class="cmd-tip">苹果版因个人开源未公证，拖进应用程序后如首次提示无法验证，右键点「打开」或运行上方命令即可</div>
+          <div class="cmd-tip">个人开源未公证：macOS 首次打开右键点「打开」，Windows 提示时点「更多信息 → 仍要运行」即可</div>
         </div>
       </div>
     </section>
@@ -1325,7 +1321,6 @@ https://renqiaoyi.cn/random/SKILL.md
         setTimeout(() => { btn.textContent = old; }, 1300);
       }
       document.getElementById("copyPrompt").addEventListener("click", (e) => copy(document.getElementById("promptText").textContent.trim(), e.currentTarget));
-      document.getElementById("copyCmd").addEventListener("click", (e) => copy(document.getElementById("xattrCmd").textContent.trim(), e.currentTarget));
 
       // Dual-screen demo
       const dualPool = [
