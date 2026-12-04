@@ -122,7 +122,7 @@ https://renqiaoyi.cn/random/SKILL.md
 | **macOS 通用版** | `3.6 MB` | macOS 14.0+（Apple Silicon & Intel） | [官网 CDN 高速下载](https://cdn.renqiaoyi.cn/random/Random-4.2-Universal.dmg?v=420) · [Release v4.2](https://github.com/RenJoyStars/Random/releases/tag/v4.2) |
 | **Windows 便携版 / 安装版** | `3.5 MB` / `1.4 MB` | Windows 10 / 11（64 位） | [官网 CDN 高速下载](https://cdn.renqiaoyi.cn/random/Random-4.2-Windows-x64-Portable.exe?v=421) · [Release v4.2](https://github.com/RenJoyStars/Random/releases/tag/v4.2) |
 | **在线网页版（PWA）** | 免安装 | 电脑 / 手机 / 平板浏览器（支持离线缓存） | [https://renqiaoyi.cn/random/app/](https://renqiaoyi.cn/random/app/) |
-| **单文件离线 HTML** | `421 KB` | 任意浏览器，拷进 U 盘断网双击即用 | [官网 CDN 高速下载](https://cdn.renqiaoyi.cn/random/Random-4.2-Offline.html?v=420) · [Release v4.2](https://github.com/RenJoyStars/Random/releases/tag/v4.2) |
+| **单文件离线 HTML** | `421 KB` | 任意浏览器，拷进 U 盘断网双击即用 | [官网 CDN 高速下载](https://cdn.renqiaoyi.cn/random/Random-4.2-Offline.html?v=421) · [Release v4.2](https://github.com/RenJoyStars/Random/releases/tag/v4.2) |
 
 <details>
 <summary><strong>首次打开系统安全提示说明（点此展开）</strong></summary>
