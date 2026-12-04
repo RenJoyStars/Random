@@ -22,6 +22,7 @@ struct RosterFormat: Codable {
 struct RosterClassEntry: Codable {
     var id: String
     var title: String?
+    var group: String? = nil
     var students: [RosterStudentEntry]
 }
 
@@ -221,6 +222,8 @@ extension RosterFormat {
     func toSchoolClasses() -> [ClassRoster.SchoolClass] {
         classes.map { entry in
             let id = entry.id.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawGroup = entry.group?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let group = (rawGroup?.isEmpty == false) ? rawGroup : nil
             let activeStudents = entry.students.filter(\.isActive)
             let hasAnyNumber = activeStudents.contains { $0.noValue != nil }
 
@@ -229,7 +232,7 @@ extension RosterFormat {
                     $0.nameValue.trimmingCharacters(in: .whitespacesAndNewlines)
                 }
                 return ClassRoster.SchoolClass(id: id, names: names,
-                                               numbers: nil, titleOverride: entry.title)
+                                               numbers: nil, titleOverride: entry.title, group: group)
             }
 
             let numbered = activeStudents
@@ -259,8 +262,40 @@ extension RosterFormat {
             }
 
             return ClassRoster.SchoolClass(id: id, names: names,
-                                           numbers: numbers, titleOverride: entry.title)
+                                           numbers: numbers, titleOverride: entry.title, group: group)
         }
+    }
+
+    /// 由当前内存中的班级列表构造可导出的 `.randomroster` 结构（保留自定义分类与学号）。
+    static func from(
+        classes: [ClassRoster.SchoolClass],
+        name: String?,
+        namesProvider: (String) -> [String],
+        numbersProvider: (String) -> [Int]?
+    ) -> RosterFormat {
+        let df = ISO8601DateFormatter()
+        let entries: [RosterClassEntry] = classes.map { cls in
+            let names = namesProvider(cls.id)
+            let nums = numbersProvider(cls.id)
+            let students: [RosterStudentEntry] = names.enumerated().map { idx, n in
+                let seat = (nums != nil && idx < nums!.count) ? nums![idx] : (idx + 1)
+                return .record(name: n, no: seat, active: true)
+            }
+            let cleanGroup = cls.group?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return RosterClassEntry(
+                id: cls.id,
+                title: cls.titleOverride,
+                group: (cleanGroup?.isEmpty == false) ? cleanGroup : nil,
+                students: students
+            )
+        }
+        return RosterFormat(
+            schemaVersion: "3.0",
+            name: name ?? "Random 导出名单",
+            updatedAt: df.string(from: Date()),
+            source: "Random 4.2",
+            classes: entries
+        )
     }
 
     /// 美化输出（写入文件用）。

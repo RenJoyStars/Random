@@ -655,29 +655,78 @@ final class AppModel {
     /// 18 个班平铺在侧边栏里要占满一整屏、天天靠滚 —— 分组后默认只展开
     /// 当前在用的那个年级，其余收起来。
     struct GradeGroup: Identifiable {
+        let id: String
+        let title: String
         let grade: ClassRoster.Grade?
         var classes: [ClassRoster.SchoolClass]
 
-        var id: String { grade.map { "g\($0.rawValue)" } ?? "other" }
-        var title: String { grade?.groupTitle ?? "其他班级" }
+        init(id: String, title: String, grade: ClassRoster.Grade? = nil, classes: [ClassRoster.SchoolClass]) {
+            self.id = id
+            self.title = title
+            self.grade = grade
+            self.classes = classes
+        }
+
+        init(grade: ClassRoster.Grade?, classes: [ClassRoster.SchoolClass]) {
+            self.id = grade.map { "g\($0.rawValue)" } ?? "other"
+            self.title = grade?.groupTitle ?? "其他班级"
+            self.grade = grade
+            self.classes = classes
+        }
+
         var count: Int { classes.count }
     }
 
     var gradeGroups: [GradeGroup] {
+        var customOrder: [String] = []
+        var byCustom: [String: [ClassRoster.SchoolClass]] = [:]
         var byGrade: [ClassRoster.Grade: [ClassRoster.SchoolClass]] = [:]
         var other: [ClassRoster.SchoolClass] = []
+
         for c in activeClasses {
-            if let g = c.grade { byGrade[g, default: []].append(c) } else { other.append(c) }
+            if let g = c.group?.trimmingCharacters(in: .whitespacesAndNewlines), !g.isEmpty {
+                if byCustom[g] == nil { customOrder.append(g) }
+                byCustom[g, default: []].append(c)
+            } else if let g = c.grade {
+                byGrade[g, default: []].append(c)
+            } else {
+                other.append(c)
+            }
         }
-        var out = ClassRoster.Grade.allCases.sorted(by: >).compactMap { g -> GradeGroup? in
-            guard let list = byGrade[g], !list.isEmpty else { return nil }
-            return GradeGroup(grade: g, classes: list)
+
+        var out: [GradeGroup] = []
+        for g in customOrder {
+            if let list = byCustom[g], !list.isEmpty {
+                out.append(GradeGroup(id: "cat:\(g)", title: g, grade: nil, classes: list))
+            }
         }
-        if !other.isEmpty { out.append(GradeGroup(grade: nil, classes: other)) }
+        for g in ClassRoster.Grade.allCases.sorted(by: >) {
+            if let list = byGrade[g], !list.isEmpty {
+                out.append(GradeGroup(grade: g, classes: list))
+            }
+        }
+        if !other.isEmpty {
+            out.append(GradeGroup(grade: nil, classes: other))
+        }
         return out
     }
 
-    /// 当前班所在的年级（侧边栏默认展开它）。
+    /// 已有分类标题列表（供下拉或快速选择复用）
+    var existingGroupTitles: [String] {
+        var seen = Set<String>()
+        var out: [String] = []
+        for g in gradeGroups where g.id != "other" {
+            if seen.insert(g.title).inserted { out.append(g.title) }
+        }
+        return out
+    }
+
+    /// 当前班所在的分组 ID（侧边栏默认展开它）。
+    var currentGroupID: String? {
+        gradeGroups.first { $0.classes.contains { $0.id == classID } }?.id
+    }
+
+    /// 当前班所在的年级（保留兼容）。
     var currentGrade: ClassRoster.Grade? {
         activeClasses.first { $0.id == classID }?.grade
     }
@@ -1730,6 +1779,131 @@ final class AppModel {
         applyRoster(ClassRoster.empty, name: nil)
         rosterOverrides = [:]
         rosterNumberOverrides = [:]
+        persist()
+    }
+
+    /// 把当前内存中的班级与手动微调汇总成标准 `.randomroster` 结构。
+    func currentRosterFormat() -> RosterFormat {
+        RosterFormat.from(
+            classes: activeClasses,
+            name: importedRosterName,
+            namesProvider: { self.names(of: $0) },
+            numbersProvider: { self.numbers(of: $0) }
+        )
+    }
+
+    /// 导出 `.randomroster` JSON 字节数据。
+    func exportRosterData() throws -> Data {
+        try currentRosterFormat().prettyJSON()
+    }
+
+    /// 将当前 activeClasses 写回本地 `active.randomroster`，确保新增/改分类/删班重启后持久化。
+    private func saveActiveClassesToDisk() {
+        if activeClasses.isEmpty {
+            if let url = rosterFileURL { try? FileManager.default.removeItem(at: url) }
+            return
+        }
+        try? saveImportedRoster(currentRosterFormat())
+    }
+
+    /// 新建一个班级并落盘保存。
+    @discardableResult
+    func addClass(title: String, group: String?, draft: String) -> (ok: Bool, message: String) {
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTitle.isEmpty else { return (false, "请填写班级名称") }
+        let rawLines = draft.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        guard !rawLines.isEmpty else { return (false, "请至少输入 1 名学生姓名") }
+
+        var newID = cleanTitle
+        var suffix = 2
+        while activeClasses.contains(where: { $0.id == newID }) {
+            newID = "\(cleanTitle)-\(suffix)"
+            suffix += 1
+        }
+
+        let cleanGroup = group?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedGroup = (cleanGroup?.isEmpty == false) ? cleanGroup : nil
+
+        let placeholder = ClassRoster.SchoolClass(
+            id: newID,
+            names: rawLines,
+            numbers: nil,
+            titleOverride: cleanTitle,
+            group: resolvedGroup
+        )
+        var next = activeClasses
+        next.append(placeholder)
+        applyRoster(next, name: importedRosterName ?? "自建名单")
+        applyRosterOverride(classID: newID, draft: draft)
+        // 把解析后的姓名/学号直接回写进 activeClasses，避免冗余 override 标记
+        let finalNames = names(of: newID)
+        let finalNums = numbers(of: newID)
+        if let idx = activeClasses.firstIndex(where: { $0.id == newID }) {
+            activeClasses[idx] = ClassRoster.SchoolClass(
+                id: newID,
+                names: finalNames,
+                numbers: finalNums,
+                titleOverride: cleanTitle,
+                group: resolvedGroup
+            )
+            rosterOverrides.removeValue(forKey: newID)
+            rosterNumberOverrides.removeValue(forKey: newID)
+        }
+        saveActiveClassesToDisk()
+        selection = .classroom(newID)
+        persist()
+        return (true, "已新建「\(cleanTitle)」（\(finalNames.count) 人）")
+    }
+
+    /// 更新指定班级的名称、分类与名单内容并落盘保存。
+    func updateClass(id: String, title: String, group: String?, draft: String) {
+        guard let idx = activeClasses.firstIndex(where: { $0.id == id }) else { return }
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanGroup = group?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedGroup = (cleanGroup?.isEmpty == false) ? cleanGroup : nil
+
+        applyRosterOverride(classID: id, draft: draft)
+        let updatedNames = names(of: id)
+        let updatedNums = numbers(of: id)
+        let existing = activeClasses[idx]
+        activeClasses[idx] = ClassRoster.SchoolClass(
+            id: existing.id,
+            names: updatedNames,
+            numbers: updatedNums,
+            titleOverride: cleanTitle.isEmpty ? existing.titleOverride : cleanTitle,
+            group: resolvedGroup
+        )
+        rosterOverrides.removeValue(forKey: id)
+        rosterNumberOverrides.removeValue(forKey: id)
+        saveActiveClassesToDisk()
+        persist()
+    }
+
+    /// 快速调整单个班级的分类并落盘。
+    func setClassGroup(id: String, group: String?) {
+        guard let idx = activeClasses.firstIndex(where: { $0.id == id }) else { return }
+        let cleanGroup = group?.trimmingCharacters(in: .whitespacesAndNewlines)
+        activeClasses[idx].group = (cleanGroup?.isEmpty == false) ? cleanGroup : nil
+        saveActiveClassesToDisk()
+        persist()
+    }
+
+    /// 删除单个班级并落盘保存。
+    func deleteClass(id: String) {
+        guard activeClasses.contains(where: { $0.id == id }) else { return }
+        let remaining = activeClasses.filter { $0.id != id }
+        rosterOverrides.removeValue(forKey: id)
+        rosterNumberOverrides.removeValue(forKey: id)
+        drawnByClass.removeValue(forKey: id)
+        if remaining.isEmpty {
+            clearRoster()
+            selection = .welcome
+            return
+        }
+        applyRoster(remaining, name: importedRosterName)
+        saveActiveClassesToDisk()
         persist()
     }
 

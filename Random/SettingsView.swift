@@ -12,6 +12,9 @@ struct SettingsView: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("appearance") private var appearance: String = "system"
     @State private var editingClass: ClassRoster.SchoolClass?
+    @State private var creatingClass: Bool = false
+    @State private var draftTitle: String = ""
+    @State private var draftGroup: String = ""
     @State private var draft: String = ""
 
     var body: some View {
@@ -358,39 +361,75 @@ struct SettingsView: View {
                     if model.hasClasses {
                         OptionBar("当前名单", hint: "\(model.activeClasses.count) 个班级 · 共 \(model.activeClasses.reduce(0) { $0 + $1.count }) 人") {
                             HStack(spacing: 8) {
-                                Text(model.importedRosterName ?? "已导入名单")
-                                    .font(.system(size: Type.body))
-                                    .foregroundStyle(.secondary)
-                                Button("重新导入…") { importRosterViaPanel() }
+                                Button("新建班级") {
+                                    draftTitle = ""
+                                    draftGroup = model.existingGroupTitles.first ?? ""
+                                    draft = ""
+                                    creatingClass = true
+                                }
+                                .controlSize(.small)
+                                Button("导入…") { importRosterViaPanel() }
                                     .controlSize(.small)
-                                Button("移除", role: .destructive) {
-                                    withAnimation(.snappy(duration: 0.2)) { model.clearRoster() }
+                                Button("导出") { exportRosterViaPanel() }
+                                    .controlSize(.small)
+                                Button("清空全部", role: .destructive) {
+                                    confirmClearRoster()
                                 }
                                 .controlSize(.small)
                             }
                         }
 
                         ForEach(model.activeClasses) { cls in
-                            OptionBar(cls.title, hint: "共 \(model.names(of: cls.id).count) 人 · 已抽 \(model.drawnCount(of: cls.id)) 人") {
+                            OptionBar(cls.title, hint: "\(cls.resolvedGroupTitle) · 共 \(model.names(of: cls.id).count) 人 · 已抽 \(model.drawnCount(of: cls.id)) 人") {
                                 HStack(spacing: 8) {
-                                    if model.rosterOverrides[cls.id] != nil {
-                                        Text("已自定义")
-                                            .font(.system(size: Type.caption))
-                                            .foregroundStyle(Color.accentColor)
+                                    Menu(cls.resolvedGroupTitle) {
+                                        ForEach(model.existingGroupTitles, id: \.self) { g in
+                                            Button(g) {
+                                                withAnimation(.snappy(duration: 0.2)) {
+                                                    model.setClassGroup(id: cls.id, group: g)
+                                                }
+                                            }
+                                        }
+                                        if !model.existingGroupTitles.isEmpty { Divider() }
+                                        Button("自动 / 其他班级") {
+                                            withAnimation(.snappy(duration: 0.2)) {
+                                                model.setClassGroup(id: cls.id, group: nil)
+                                            }
+                                        }
                                     }
-                                    Button("查看/微调") {
+                                    .menuStyle(.borderlessButton)
+                                    .fixedSize()
+                                    .controlSize(.small)
+
+                                    Button("编辑") {
+                                        draftTitle = cls.title
+                                        draftGroup = cls.group ?? ""
                                         draft = model.rosterDraft(for: cls.id)
                                         editingClass = cls
+                                    }
+                                    .controlSize(.small)
+
+                                    Button("删除", role: .destructive) {
+                                        confirmDeleteClass(cls)
                                     }
                                     .controlSize(.small)
                                 }
                             }
                         }
                     } else {
-                        OptionBar("暂未导入名单", hint: "支持 .randomroster 与 .json 格式") {
-                            Button("导入名单文件…") { importRosterViaPanel() }
-                                .buttonStyle(.borderedProminent)
+                        OptionBar("暂未导入名单", hint: "支持 .randomroster / .json 导入，也可直接新建班级") {
+                            HStack(spacing: 8) {
+                                Button("新建班级") {
+                                    draftTitle = ""
+                                    draftGroup = ""
+                                    draft = ""
+                                    creatingClass = true
+                                }
                                 .controlSize(.small)
+                                Button("导入名单文件…") { importRosterViaPanel() }
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.small)
+                            }
                         }
                     }
                 }
@@ -458,15 +497,48 @@ struct SettingsView: View {
         .background(Tactile.chassis(scheme))
         .frame(minWidth: 540, minHeight: 560)
         .sheet(item: $editingClass) { cls in
-            RosterSheet(cls: cls, draft: $draft) {
-                model.applyRosterOverride(classID: cls.id, draft: draft)
+            RosterSheet(
+                modeTitle: "\(cls.title) · 编辑班级与分类",
+                isCreating: false,
+                existingGroups: model.existingGroupTitles,
+                titleText: $draftTitle,
+                groupText: $draftGroup,
+                draft: $draft
+            ) {
+                model.updateClass(id: cls.id, title: draftTitle, group: draftGroup, draft: draft)
                 editingClass = nil
-            } onReset: {
-                model.resetRosterOverride(for: cls.id)
+            } onDelete: {
                 editingClass = nil
+                confirmDeleteClass(cls)
             } onCancel: {
                 editingClass = nil
             }
+        }
+        .sheet(isPresented: $creatingClass) {
+            RosterSheet(
+                modeTitle: "新建班级",
+                isCreating: true,
+                existingGroups: model.existingGroupTitles,
+                titleText: $draftTitle,
+                groupText: $draftGroup,
+                draft: $draft,
+                onSave: {
+                    let res = model.addClass(title: draftTitle, group: draftGroup, draft: draft)
+                    if res.ok {
+                        creatingClass = false
+                    } else {
+                        let alert = NSAlert()
+                        alert.alertStyle = .warning
+                        alert.messageText = "无法新建班级"
+                        alert.informativeText = res.message
+                        alert.runModal()
+                    }
+                },
+                onDelete: nil,
+                onCancel: {
+                    creatingClass = false
+                }
+            )
         }
     }
 
@@ -496,6 +568,53 @@ struct SettingsView: View {
         if alert.runModal() == .alertFirstButtonReturn { model.clearHistory() }
     }
 
+    private func confirmClearRoster() {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "清空全部班级名单？"
+        alert.informativeText = "将移除当前全部 \(model.activeClasses.count) 个班级（建议先点击「导出」备份 .randomroster）。"
+        alert.addButton(withTitle: "清空全部")
+        alert.addButton(withTitle: "取消")
+        if alert.runModal() == .alertFirstButtonReturn {
+            withAnimation(.snappy(duration: 0.2)) { model.clearRoster() }
+        }
+    }
+
+    private func confirmDeleteClass(_ cls: ClassRoster.SchoolClass) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "删除「\(cls.title)」？"
+        alert.informativeText = "将永久移除该班级名单（共 \(model.names(of: cls.id).count) 人），此操作不能撤销。"
+        alert.addButton(withTitle: "删除")
+        alert.addButton(withTitle: "取消")
+        if alert.runModal() == .alertFirstButtonReturn {
+            withAnimation(.snappy(duration: 0.2)) { model.deleteClass(id: cls.id) }
+        }
+    }
+
+    private func exportRosterViaPanel() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(model.importedRosterName ?? "Random名单").randomroster"
+        panel.allowedContentTypes = [UTType(filenameExtension: "randomroster"), .json].compactMap { $0 }
+        panel.message = "导出标准 .randomroster 名单文件（保留自定义分类与学号）"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let data = try model.exportRosterData()
+            try data.write(to: url, options: .atomic)
+            let alert = NSAlert()
+            alert.alertStyle = .informational
+            alert.messageText = "名单已导出"
+            alert.informativeText = "已保存至 \(url.lastPathComponent)，可直接发给其他老师或导入 Windows / 网页版。"
+            alert.runModal()
+        } catch {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = "导出失败"
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+        }
+    }
+
     private func importRosterViaPanel() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
@@ -513,13 +632,17 @@ struct SettingsView: View {
     }
 }
 
-// MARK: - 名单微调面板
+// MARK: - 名单编辑 / 新建面板（含分类调整）
 
 struct RosterSheet: View {
-    let cls: ClassRoster.SchoolClass
+    let modeTitle: String
+    let isCreating: Bool
+    let existingGroups: [String]
+    @Binding var titleText: String
+    @Binding var groupText: String
     @Binding var draft: String
     let onSave: () -> Void
-    let onReset: () -> Void
+    let onDelete: (() -> Void)?
     let onCancel: () -> Void
 
     private var count: Int {
@@ -532,11 +655,46 @@ struct RosterSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(cls.title) · 名单微调")
+                Text(modeTitle)
                     .font(.system(size: Type.cardTitle, weight: .bold))
-                Text("一行一人，支持「学号 姓名」或纯姓名（微调不丢失原有学号）。当前 \(count) 人。")
+                Text("一行一人，支持「学号 姓名」或纯姓名。当前 \(count) 人。")
                     .font(.system(size: Type.caption))
                     .foregroundStyle(.secondary)
+            }
+
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("班级名称")
+                        .font(.system(size: Type.caption, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    TextField("如：初一 3 班 / 合唱社团", text: $titleText)
+                        .textFieldStyle(.roundedBorder)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("所属分类（留空自动归类）")
+                        .font(.system(size: Type.caption, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    TextField("如：初一年级 / 高一 / 社团", text: $groupText)
+                        .textFieldStyle(.roundedBorder)
+                }
+            }
+
+            if !existingGroups.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        Text("快选分类:")
+                            .font(.system(size: Type.caption))
+                            .foregroundStyle(.secondary)
+                        ForEach(existingGroups, id: \.self) { g in
+                            Button(g) { groupText = g }
+                                .controlSize(.small)
+                                .buttonStyle(.bordered)
+                        }
+                        Button("自动/其他") { groupText = "" }
+                            .controlSize(.small)
+                            .buttonStyle(.borderless)
+                    }
+                }
             }
 
             TextEditor(text: $draft)
@@ -551,16 +709,18 @@ struct RosterSheet: View {
                 }
 
             HStack {
-                Button("恢复导入名单", role: .destructive) { onReset() }
+                if let onDelete, !isCreating {
+                    Button("删除此班级", role: .destructive) { onDelete() }
+                }
                 Spacer()
                 Button("取消") { onCancel() }
                     .keyboardShortcut(.cancelAction)
-                Button("保存生效") { onSave() }
+                Button(isCreating ? "创建班级" : "保存生效") { onSave() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
             }
         }
         .padding(20)
-        .frame(width: 440, height: 520)
+        .frame(width: 480, height: 560)
     }
 }

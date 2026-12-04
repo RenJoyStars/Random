@@ -1,4 +1,4 @@
-const CACHE = "random-web-v4.1.3";
+const CACHE = "random-web-v4.2.0";
 const ASSETS = ["./", "./index.html", "./stage.html", "./icon.png", "./manifest.json"];
 
 self.addEventListener("install", (e) => {

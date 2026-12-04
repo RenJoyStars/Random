@@ -70,6 +70,7 @@ enum ClassRoster {
         /// nil 表示名单没写学号，此时按「下标 + 1」补。
         var numbers: [Int]? = nil
         var titleOverride: String? = nil   // 外部名单可自定义显示名
+        var group: String? = nil           // 自定义班级分类（如「初一年级」「高一」「合唱社团」）
 
         var count: Int { names.count }
 
@@ -96,6 +97,14 @@ enum ClassRoster {
         /// 所在年级。班号不是「两位年份 + 序号」形式的外部名单会得到 nil。
         var grade: ClassRoster.Grade? {
             ClassRoster.grade(forClassID: id)
+        }
+
+        /// 最终显示的分类标题：优先使用显式自定义分类，其次按班号推算年级，最后落入「其他班级」。
+        var resolvedGroupTitle: String {
+            if let g = group?.trimmingCharacters(in: .whitespacesAndNewlines), !g.isEmpty {
+                return g
+            }
+            return grade?.groupTitle ?? "其他班级"
         }
     }
 

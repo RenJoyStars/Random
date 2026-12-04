@@ -1,11 +1,11 @@
 ---
 name: randomroster-converter
-description: 将教师提供的任意班级花名册（Excel .xlsx/.xls、CSV、Word .docx、PDF 表格或纯文本名单）准确转换为 macOS 课堂点名器 Random 使用的 .randomroster v2.0（UTF-8 JSON）文件，并执行确定性格式与人数校验。当用户说「把名单转成 randomroster」「导入 Random 点名器」「把 Excel/Word 花名册做成点名名单」时触发。
+description: 将教师提供的任意班级花名册（Excel .xlsx/.xls、CSV、Word .docx、PDF 表格或纯文本名单）准确转换为课堂点名器 Random（macOS / Windows / 网页版）使用的 .randomroster v3.0（UTF-8 JSON，含班级分类 group）文件，并执行确定性格式与人数校验。当用户说「把名单转成 randomroster」「导入 Random 点名器」「把 Excel/Word 花名册做成点名名单」时触发。
 ---
 
-# Random `.randomroster` 名单转换技能（v2.0）
+# Random `.randomroster` 名单转换技能（v3.0）
 
-本技能用于帮助教师把学校教务处下发的任意格式花名册，无损转换为 macOS 原生课堂点名器 **Random** 可直接导入的 `.randomroster`（UTF-8 JSON）文件。
+本技能用于帮助教师把学校教务处下发的任意格式花名册，无损转换为全平台课堂点名器 **Random**（macOS / Windows / 离线网页版通用）可直接导入的 `.randomroster`（v3.0 UTF-8 JSON）文件。
 
 ---
 
@@ -15,7 +15,7 @@ description: 将教师提供的任意班级花名册（Excel .xlsx/.xls、CSV、
 
 ```json
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "name": "2026 秋季学期花名册",
   "updatedAt": "2026-09-01",
   "source": "原始文件名",
@@ -23,6 +23,7 @@ description: 将教师提供的任意班级花名册（Excel .xlsx/.xls、CSV、
     {
       "id": "C101",
       "title": "初一 1 班",
+      "group": "初一年级",
       "students": [
         { "name": "林知夏", "no": 1 },
         { "name": "陈屿", "no": 2 },
@@ -39,6 +40,7 @@ description: 将教师提供的任意班级花名册（Excel .xlsx/.xls、CSV、
 1. **`classes`**（必填，非空数组）：
    - `id`（必填，字符串）：全文件唯一，去首尾空格后非空。推荐直接用班号（如 `"701"`、`"101"`、`"G1-1"`）。
    - `title`（选填，字符串）：界面上显示的班级全称（如 `"初一 1 班"`、`"高一(3)班"`）。
+   - **`group`（v3.0 推荐填写，字符串）**：班级所属分类/年级，用于 Random 侧边栏折叠分组显示（例如 `"初一年级"`、`"高二年级"`、`"小学三年级"`、`"音乐社团"`）。请根据表头、Sheet 名、文件名或班号自动归纳填写；同一批班级请使用一致的分类名；导入后老师也可在 Random 内随时自由调整。
    - `students`（必填，数组）：每班至少有 1 名在读学生（`active != false`）。
 2. **`students[]`**（支持字符串或对象，可混用）：
    - 仅姓名时可简写为 `"姓名"`；有学号或状态备注时写对象 `{ "name": "姓名", "no": 1 }`。

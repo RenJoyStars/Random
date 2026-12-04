@@ -92,11 +92,10 @@ struct RootView: View {
         .onChange(of: model.externalStageMode) { _, _ in stageController.syncWithModel(model) }
     }
 
-    /// 仅在进入具体班级时展开该班所在的年级
+    /// 仅在进入具体班级时展开该班所在的分类
     private func focusGrade(force: Bool = false) {
         guard case .classroom = model.selection else { return }
-        guard let g = model.currentGrade else { return }
-        let key = "g\(g.rawValue)"
+        guard let key = model.currentGroupID else { return }
         if force || !expandedGrades.contains(key) {
             withAnimation(.snappy(duration: 0.2)) { expandedGrades = [key] }
         }
@@ -321,7 +320,7 @@ struct RootView: View {
             }
             return list.isEmpty
                 ? nil
-                : AppModel.GradeGroup(grade: group.grade, classes: list)
+                : AppModel.GradeGroup(id: group.id, title: group.title, grade: group.grade, classes: list)
         }
     }
 
@@ -366,6 +365,51 @@ struct RootView: View {
                        indent: true) {
             withAnimation(.snappy(duration: 0.18)) {
                 model.selection = .classroom(cls.id)
+            }
+        }
+        .contextMenu {
+            Menu("调整分类") {
+                ForEach(model.existingGroupTitles, id: \.self) { gTitle in
+                    Button {
+                        withAnimation(.snappy(duration: 0.2)) {
+                            model.setClassGroup(id: cls.id, group: gTitle)
+                        }
+                    } label: {
+                        HStack {
+                            Text(gTitle)
+                            if cls.resolvedGroupTitle == gTitle {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+                if !model.existingGroupTitles.isEmpty { Divider() }
+                Button("自动 / 其他班级") {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        model.setClassGroup(id: cls.id, group: nil)
+                    }
+                }
+            }
+            Button("在设置中编辑名单与分类…") {
+                model.selection = .settings
+            }
+            Divider()
+            Button("删除此班级", role: .destructive) {
+                confirmDeleteClass(cls)
+            }
+        }
+    }
+
+    private func confirmDeleteClass(_ cls: ClassRoster.SchoolClass) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "删除「\(cls.title)」？"
+        alert.informativeText = "将永久移除该班级名单（共 \(model.names(of: cls.id).count) 人），此操作不能撤销。"
+        alert.addButton(withTitle: "删除")
+        alert.addButton(withTitle: "取消")
+        if alert.runModal() == .alertFirstButtonReturn {
+            withAnimation(.snappy(duration: 0.2)) {
+                model.deleteClass(id: cls.id)
             }
         }
     }
