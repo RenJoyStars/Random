@@ -1,243 +1,628 @@
 import SwiftUI
 
-// MARK: - 班级点名页（Random 4.0 实体磁带机重构版）
+// MARK: - 班级点名页（Random 4.5 · Apple Liquid Glass 剧场大舞台版）
 //
-// 整页以一台实体磁带机（Cassette Deck · MK IV）为核心：
-// - 上半部：阳极氧化机身 + 班级专属磁带仓 + 双齿轮物理卷轴 + 12 段 VU 电平仪 + 切班物理换带动画
-// - 中部：经典录音机物理机械琴键排（▶ 点名 / ◀◀ 撤销 / ↻ 请假重抽 / ■ 清零）+ 物理拨片开关控制台
-// - 下半部：本轮已播名单（点一下放回）与本学期被点最少名单
+// 彻底去框化的 macOS 26 Tahoe Liquid Glass 舞台架构：
+// - 顶部浮空玻璃状态条：班级进度条 +「已播名单」弹层 +「点名选项」弹层
+// - 中央 75% 无框同心液态玻璃光环大舞台：超大号抽中结果 + 极简最近抽中回溯
+// - 底部浮空液态玻璃控台：1/2/3/5人分段 + 立体系统蓝「开始点名 ⌘↩」+ 撤销 / 请假重抽 / 重置
 
 struct ClassroomView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
 
+    @State private var showDrawnPopover = false
+    @State private var showOptionsPopover = false
+    @State private var hoverDraw = false
+    @State private var hoverUndo = false
+    @State private var hoverSkip = false
+    @State private var hoverReset = false
+
     private var drawnList: [Int] { model.drawn }
+    private var totalCount: Int { model.classCount }
+    private var progress: Double {
+        guard totalCount > 0 else { return 0 }
+        return min(1, Double(Set(drawnList).count) / Double(totalCount))
+    }
     private var hasPickedNames: Bool { !model.pickedNames.isEmpty }
+    private var recentBrief: String {
+        let recent = Array(drawnList.suffix(4).reversed())
+        guard !recent.isEmpty else { return "" }
+        return recent.map { n in
+            let num = model.fmtNo(n)
+            if let name = model.name(no: n) { return "\(num) \(name)" }
+            return "\(num)号"
+        }.joined(separator: " · ")
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: LayoutMetrics.pageSpacing) {
-                // ── 1. 实体磁带机主舞台（含双卷轴、VU 电平、切班换带） ──
-                CassetteTapeStage(scale: model.effectiveStageScale, isExternalStage: false)
-                    .overlay {
-                        SpotlightSweep(active: model.pickRolling)
-                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        ZStack {
+            // ── 底层：通透日光/暗夜环境微光画布 + 同心液态玻璃光环 ──
+            stageBackdrop
+
+            VStack(spacing: 0) {
+                // ── 1. 顶部浮空状态条（班级进度 + 已播弹层 + 点名选项弹层）──
+                topFloatingStrip
+                    .padding(.horizontal, 22)
+                    .padding(.top, 16)
+
+                Spacer(minLength: 16)
+
+                // ── 2. 中央无框剧场主角舞台 ─────────────────────────────
+                centerpieceReveal
+                    .padding(.horizontal, 28)
+
+                Spacer(minLength: 16)
+
+                // ── 3. 底部浮空液态玻璃控台（Floating Glass Dock）───────
+                bottomGlassDock
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 22)
+            }
+        }
+        .celebrationOverlay(model.celebration, radius: 0,
+                            theme: model.celebrationTheme, level: model.effectLevel)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(hasPickedNames ? model.pickedNames.joined(separator: "、") : model.pickMessage)
+    }
+
+    // MARK: - 背景光晕与同心液态玻璃环
+
+    private var stageBackdrop: some View {
+        ZStack {
+            // 极轻的冷蓝日光/深海折射氛围
+            RadialGradient(
+                colors: [
+                    Tactile.signalOrange.opacity(scheme == .dark ? (model.pickRolling ? 0.16 : 0.08) : (model.pickRolling ? 0.11 : 0.055)),
+                    Color.clear
+                ],
+                center: .center,
+                startRadius: 20,
+                endRadius: 360
+            )
+            .animation(.easeInOut(duration: 0.35), value: model.pickRolling)
+
+            // 外层同心玻璃光环
+            Circle()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(scheme == .dark ? 0.12 : 0.85),
+                            Tactile.signalOrange.opacity(model.pickRolling ? 0.28 : 0.08),
+                            Color.primary.opacity(scheme == .dark ? 0.04 : 0.05)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: model.pickRolling ? 1.5 : 1
+                )
+                .background(
+                    Circle().fill(
+                        Color.white.opacity(scheme == .dark ? 0.018 : 0.24)
+                    )
+                )
+                .frame(width: 400, height: 400)
+                .scaleEffect(model.pickRolling ? 1.04 : 1.0)
+                .animation(.easeInOut(duration: 0.55).repeatCount(model.pickRolling ? 12 : 1, autoreverses: true), value: model.pickRolling)
+
+            // 内层同心玻璃聚光环
+            Circle()
+                .strokeBorder(
+                    Color.white.opacity(scheme == .dark ? 0.09 : 0.72),
+                    lineWidth: 0.9
+                )
+                .background(
+                    Circle().fill(
+                        Color.white.opacity(scheme == .dark ? 0.025 : 0.34)
+                    )
+                )
+                .frame(width: 274, height: 274)
+        }
+        .allowsHitTesting(false)
+    }
+
+    // MARK: - 1. 顶部浮空玻璃状态条
+
+    private var topFloatingStrip: some View {
+        HStack(spacing: 10) {
+            // 左侧：班级名 + 剩余人数 + 细长蓝进度条
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(model.pickRolling ? Tactile.signalOrange : (totalCount > 0 && drawnList.count >= totalCount ? Color.green : Tactile.signalOrange.opacity(0.85)))
+                    .frame(width: 7, height: 7)
+
+                Text(model.title(of: model.classID))
+                    .font(.system(size: Type.label, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+
+                Text("·")
+                    .foregroundStyle(.tertiary)
+
+                Text("剩余 \(model.pickRemaining) / \(totalCount) 人")
+                    .font(.system(size: Type.footnote, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+
+                // 精致迷你进度条
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.primary.opacity(0.08))
+                        Capsule()
+                            .fill(Tactile.signalOrange)
+                            .frame(width: max(0, geo.size.width * progress))
+                            .animation(.easeOut(duration: 0.28), value: progress)
                     }
-                    .celebrationOverlay(model.celebration, radius: 20,
-                                        theme: model.celebrationTheme, level: model.effectLevel)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(hasPickedNames ? model.pickedNames.joined(separator: "、") : model.pickMessage)
-
-                // ── 2. 主操作排（唯一实心蓝主按钮 + 轻量化辅助动作） ───────
-                transportKeyRow
-
-                // ── 3. 点名选项面板（全站统一 OptionGrid，等宽网格零挤压） ──
-                OptionGrid(minColumnWidth: 206) {
-                    OptionCell("每次抽取") {
-                        HStack(spacing: 8) {
-                            Button {
-                                model.pickCount = max(1, model.pickCount - 1)
-                            } label: {
-                                Image(systemName: "minus")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .frame(width: 22, height: 22)
-                                    .background(Tactile.recess(scheme), in: Circle())
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(model.pickCount <= 1)
-                            .opacity(model.pickCount <= 1 ? 0.35 : 1)
-
-                            Text("\(model.pickCount) 人")
-                                .font(.system(size: Type.body, weight: .semibold))
-                                .monospacedDigit()
-                                .frame(minWidth: 34)
-                                .contentTransition(.numericText())
-
-                            Button {
-                                model.pickCount = min(10, model.pickCount + 1)
-                            } label: {
-                                Image(systemName: "plus")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .frame(width: 22, height: 22)
-                                    .background(Tactile.recess(scheme), in: Circle())
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(model.pickCount >= 10)
-                            .opacity(model.pickCount >= 10 ? 0.35 : 1)
-                        }
-                    }
-
-                    OptionCell("主显内容") {
-                        InlineChoicePills(
-                            options: PickDisplayPrimary.allCases.map { ($0.shortTitle, $0) },
-                            selection: model.binding(\.pickDisplayPrimary)
-                        )
-                    }
-                    .help("姓名与学号始终同时展示，可切换放大突出学号或姓名")
-
-                    OptionCell("公平点名") {
-                        Toggle("", isOn: model.binding(\.fairPick))
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                            .controlSize(.small)
-                    }
-                    .help("被点次数较少的同学优先被抽到")
-
-                    OptionCell("本轮不重复") {
-                        Toggle("", isOn: model.binding(\.noRepeat))
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                            .controlSize(.small)
-                    }
-                    .help("点过的本轮不再点")
-
-                    OptionCell("学号补零") {
-                        Toggle("", isOn: model.binding(\.padZero))
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                            .controlSize(.small)
-                    }
-                    .help("7 号显示为 07")
                 }
+                .frame(width: 58, height: 4.5)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay {
+                Capsule().strokeBorder(glassRim, lineWidth: 0.85)
+            }
+            .shadow(color: Color.black.opacity(scheme == .dark ? 0.28 : 0.06), radius: 8, x: 0, y: 2)
 
-                // ── 3. 本轮已播记录（点一下放回磁带池） ──────────────────
-                Bar {
-                    VStack(alignment: .leading, spacing: 9) {
-                        HStack(spacing: 6) {
-                            TactileLED(state: drawnList.isEmpty ? .off : .active, size: 6)
-                            Text("本轮已播（\(drawnList.count) / \(model.classCount)）")
-                                .font(.system(size: Type.footnote, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            if !drawnList.isEmpty {
-                                Text("点击姓名放回本轮")
-                                    .font(.system(size: Type.caption))
-                                    .foregroundStyle(.tertiary)
+            Spacer(minLength: 8)
+
+            // 右侧 1：已播名单 & 被点最少弹层
+            Button {
+                showDrawnPopover.toggle()
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "list.bullet.clipboard")
+                        .font(.system(size: 11.5, weight: .semibold))
+                    Text("已播 \(drawnList.count)/\(totalCount)")
+                        .font(.system(size: Type.footnote, weight: .semibold, design: .monospaced))
+                        .monospacedDigit()
+                }
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7.5)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(glassRim, lineWidth: 0.85)
+                }
+                .shadow(color: Color.black.opacity(scheme == .dark ? 0.25 : 0.05), radius: 6, x: 0, y: 2)
+            }
+            .buttonStyle(.plain)
+            .popover(isPresented: $showDrawnPopover, arrowEdge: .bottom) {
+                drawnAndStatsPopover
+            }
+            .help("查看本轮已播名单（点击可放回）及本学期被点最少名单")
+
+            // 右侧 2：点名选项弹层
+            Button {
+                showOptionsPopover.toggle()
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 11.5, weight: .semibold))
+                    Text("选项")
+                        .font(.system(size: Type.footnote, weight: .semibold))
+                }
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7.5)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(glassRim, lineWidth: 0.85)
+                }
+                .shadow(color: Color.black.opacity(scheme == .dark ? 0.25 : 0.05), radius: 6, x: 0, y: 2)
+            }
+            .buttonStyle(.plain)
+            .popover(isPresented: $showOptionsPopover, arrowEdge: .bottom) {
+                pickOptionsPopover
+            }
+            .help("调整主显内容、公平点名、不重复与学号补零")
+        }
+    }
+
+    // MARK: - 2. 中央无框剧场主角舞台
+
+    private var centerpieceReveal: some View {
+        let s = model.effectiveStageScale
+        return VStack(spacing: 18) {
+            // 顶部小状态胶囊
+            HStack(spacing: 6) {
+                if model.pickRolling {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 11, weight: .bold))
+                }
+                Text(statusBadgeText)
+                    .font(.system(size: Type.footnote, weight: .semibold))
+            }
+            .foregroundStyle(model.pickResults.isEmpty && !model.pickRolling ? Color.secondary : Tactile.signalOrange)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 5)
+            .background(
+                Capsule().fill(
+                    model.pickResults.isEmpty && !model.pickRolling
+                        ? Color.primary.opacity(0.05)
+                        : Tactile.signalOrange.opacity(0.12)
+                )
+            )
+            .overlay {
+                Capsule().strokeBorder(
+                    model.pickResults.isEmpty && !model.pickRolling
+                        ? Color.primary.opacity(0.07)
+                        : Tactile.signalOrange.opacity(0.25),
+                    lineWidth: 0.7
+                )
+            }
+
+            // 主角展示区
+            if model.classCount == 0 {
+                VStack(spacing: 8) {
+                    Text("尚未导入名单")
+                        .font(.system(size: 32, weight: .bold))
+                        .foregroundStyle(.secondary)
+                    Text("从左侧或拖入 .randomroster 文件即可开始")
+                        .font(.system(size: Type.body))
+                        .foregroundStyle(.tertiary)
+                }
+            } else if model.pickResults.isEmpty {
+                VStack(spacing: 10) {
+                    Text("准备就绪")
+                        .font(.system(size: 56 * s, weight: .bold, design: .rounded))
+                        .foregroundStyle(.primary.opacity(0.86))
+                    Text("按空格键、回车或点击下方「开始点名」")
+                        .font(.system(size: Type.body))
+                        .foregroundStyle(.secondary)
+                }
+            } else if model.pickResults.count == 1, let no = model.pickResults.first {
+                let numText = "\(model.fmtNo(no)) 号"
+                let nameText = model.name(no: no)
+                HStack(alignment: .firstTextBaseline, spacing: 18) {
+                    if model.pickDisplayPrimary == .number {
+                        Text(numText)
+                            .font(.system(size: 62 * s, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(Tactile.signalOrange)
+                            .contentTransition(.numericText())
+                        if let nameText {
+                            Text(nameText)
+                                .font(.system(size: 72 * s, weight: .bold))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                    } else {
+                        if let nameText {
+                            Text(nameText)
+                                .font(.system(size: 74 * s, weight: .bold))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                        Text(numText)
+                            .font(.system(size: 40 * s, weight: .bold, design: .monospaced))
+                            .foregroundStyle(Tactile.signalOrange)
+                            .contentTransition(.numericText())
+                    }
+                }
+                .resultPop(model.celebration)
+            } else {
+                // 多人抽取：通透液态玻璃结果卡片网格
+                let cols = [GridItem(.adaptive(minimum: 158, maximum: 220), spacing: 12)]
+                LazyVGrid(columns: cols, spacing: 12) {
+                    ForEach(model.pickResults, id: \.self) { no in
+                        let numText = "\(model.fmtNo(no)) 号"
+                        let nameText = model.name(no: no) ?? numText
+                        VStack(spacing: 4) {
+                            if model.pickDisplayPrimary == .number {
+                                Text(numText)
+                                    .font(.system(size: 26 * min(s, 1.15), weight: .heavy, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Tactile.signalOrange)
+                                Text(nameText)
+                                    .font(.system(size: 20 * min(s, 1.15), weight: .bold))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                            } else {
+                                Text(nameText)
+                                    .font(.system(size: 24 * min(s, 1.15), weight: .bold))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                Text(numText)
+                                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(Tactile.signalOrange)
                             }
                         }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .padding(.horizontal, 14)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(glassRim, lineWidth: 0.9)
+                        }
+                        .shadow(color: Color.black.opacity(scheme == .dark ? 0.28 : 0.06), radius: 10, x: 0, y: 4)
+                    }
+                }
+                .frame(maxWidth: 740)
+                .resultPop(model.celebration)
+            }
 
-                        if drawnList.isEmpty {
-                            EmptyRecords(text: "磁带尚未播放，按下 ▶ 点名开始本轮")
-                        } else {
-                            FlowGrid(items: drawnList, spacing: 6, minimum: 112) { n in
-                                RecordChip(
-                                    text: model.fmtNo(n),
-                                    sub: model.name(no: n)
-                                ) {
-                                    withAnimation(.snappy(duration: 0.2)) { model.release(n) }
+            // 底部极简最近抽中回溯（可点击打开已播弹层）
+            if !recentBrief.isEmpty {
+                Button {
+                    showDrawnPopover = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.system(size: 11))
+                        Text("最近抽中：\(recentBrief)")
+                            .font(.system(size: Type.footnote))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var statusBadgeText: String {
+        if model.pickRolling { return "正在随机抽取…" }
+        if model.pickResults.isEmpty { return "当前班级 · 共 \(totalCount) 人" }
+        if model.pickResults.count == 1 {
+            return "本轮抽中 · 第 \(max(1, drawnList.count)) 位"
+        }
+        return "本轮抽中 · 共 \(model.pickResults.count) 位"
+    }
+
+    // MARK: - 3. 底部浮空液态玻璃控台（Floating Liquid Glass Dock）
+
+    private var bottomGlassDock: some View {
+        HStack(spacing: 12) {
+            // 左侧：1 / 2 / 3 / 5 人分段胶囊
+            HStack(spacing: 2) {
+                ForEach([1, 2, 3, 5], id: \.self) { count in
+                    let active = model.pickCount == count
+                    Button {
+                        withAnimation(.snappy(duration: 0.18)) { model.pickCount = count }
+                    } label: {
+                        Text("\(count)人")
+                            .font(.system(size: Type.footnote, weight: active ? .bold : .medium))
+                            .foregroundStyle(active ? Color.primary : Color.secondary)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 7)
+                            .background {
+                                if active {
+                                    Capsule()
+                                        .fill(scheme == .dark ? Color.white.opacity(0.16) : Color.white)
+                                        .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: 1)
                                 }
                             }
+                    }
+                    .buttonStyle(.plain)
+                }
+                if ![1, 2, 3, 5].contains(model.pickCount) {
+                    Text("\(model.pickCount)人")
+                        .font(.system(size: Type.footnote, weight: .bold))
+                        .foregroundStyle(Tactile.signalOrange)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(Tactile.signalOrange.opacity(0.14), in: Capsule())
+                }
+            }
+            .padding(3)
+            .background(Color.primary.opacity(scheme == .dark ? 0.10 : 0.055), in: Capsule())
+
+            // 中央：立体 Liquid Glass Apple 系统蓝「开始点名 ⌘↩」主按钮
+            Button {
+                model.drawPick()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: model.pickRolling ? "waveform" : "play.fill")
+                        .font(.system(size: 13, weight: .bold))
+                    Text(model.pickRolling ? "抽取中…" : "开始点名")
+                        .font(.system(size: 14.5, weight: .bold))
+                    if !model.pickRolling {
+                        Text("⌘↩")
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.75))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(Color.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    }
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 11)
+                .background {
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [Tactile.signalOrangeTop, Tactile.signalOrangeDeep],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .shadow(color: Tactile.signalOrange.opacity(0.36), radius: 10, x: 0, y: 4)
+                }
+                .overlay {
+                    Capsule().strokeBorder(Color.white.opacity(0.36), lineWidth: 0.9)
+                }
+                .scaleEffect(hoverDraw ? 1.03 : 1.0)
+                .animation(.easeOut(duration: 0.14), value: hoverDraw)
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.defaultAction)
+            .disabled(model.pickRolling || model.classCount == 0)
+            .opacity(model.classCount == 0 ? 0.45 : 1)
+            .onHover { hoverDraw = $0 }
+
+            // 右侧：圆形玻璃快捷操作键（撤销 · 请假重抽 · 重置）
+            HStack(spacing: 6) {
+                dockIconButton(
+                    symbol: "arrow.uturn.backward",
+                    hover: $hoverUndo,
+                    disabled: model.pickRolling || !model.canUndo,
+                    help: "撤销上一次点名（⌘Z）"
+                ) {
+                    model.undoPick()
+                }
+
+                dockIconButton(
+                    symbol: "arrow.triangle.2.circlepath",
+                    hover: $hoverSkip,
+                    disabled: model.pickRolling || !model.canUndo || model.pickResults.isEmpty,
+                    help: "请假重抽（撤销刚抽中并补抽）"
+                ) {
+                    model.skipAndRedraw()
+                }
+
+                dockIconButton(
+                    symbol: "arrow.counterclockwise",
+                    hover: $hoverReset,
+                    disabled: model.pickRolling || drawnList.isEmpty,
+                    help: "清零本轮已抽记录"
+                ) {
+                    model.resetPick()
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay {
+            Capsule().strokeBorder(glassRim, lineWidth: 1)
+        }
+        .shadow(color: Color.black.opacity(scheme == .dark ? 0.45 : 0.12), radius: 20, x: 0, y: 8)
+        .shadow(color: Color.black.opacity(scheme == .dark ? 0.20 : 0.04), radius: 3, x: 0, y: 1)
+    }
+
+    private func dockIconButton(
+        symbol: String,
+        hover: Binding<Bool>,
+        disabled: Bool,
+        help: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(hover.wrappedValue && !disabled ? Color.primary : Color.secondary)
+                .frame(width: 34, height: 34)
+                .background(
+                    Circle().fill(
+                        hover.wrappedValue && !disabled
+                            ? Color.primary.opacity(scheme == .dark ? 0.14 : 0.08)
+                            : Color.primary.opacity(scheme == .dark ? 0.06 : 0.04)
+                    )
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.36 : 1)
+        .onHover { hover.wrappedValue = $0 }
+        .help(help)
+    }
+
+    // MARK: - 顶部弹层：已播名单 + 本学期被点最少
+
+    private var drawnAndStatsPopover: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("本轮已播（\(drawnList.count) / \(totalCount)）")
+                        .font(.system(size: Type.label, weight: .bold))
+                    Spacer()
+                    if !drawnList.isEmpty {
+                        Text("点击姓名放回本轮")
+                            .font(.system(size: Type.caption))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                if drawnList.isEmpty {
+                    Text("本轮尚未点名")
+                        .font(.system(size: Type.footnote))
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 8)
+                } else {
+                    FlowGrid(items: drawnList, spacing: 6, minimum: 108) { n in
+                        RecordChip(text: model.fmtNo(n), sub: model.name(no: n)) {
+                            withAnimation(.snappy(duration: 0.2)) { model.release(n) }
                         }
                     }
                 }
 
-                // ── 4. 本学期被点最少（下一轮优先关照） ──────────────────
-                Bar {
-                    VStack(alignment: .leading, spacing: 9) {
-                        HStack(spacing: 6) {
-                            TactileLED(state: model.fairPick ? .done : .off, size: 6)
-                            Text("被点得最少（下一轮优先关照）")
-                                .font(.system(size: Type.footnote, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                        }
+                Divider()
 
-                        if model.history.isEmpty {
-                            Text("根据本学期点名历史自动统计，点名后此处将动态列出被点最少的同学，清空历史可重置。")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        } else if model.classCount == 0 {
-                            Text("还没有名单").font(.caption).foregroundStyle(.tertiary)
-                        } else {
-                            FlowGrid(items: model.leastPicked(of: model.classID, limit: 6),
-                                     spacing: 8, minimum: 136) { stat in
-                                PickStatChip(no: model.fmtNo(stat.no),
-                                             name: stat.name,
-                                             count: stat.count)
-                            }
-                        }
+                Text("本学期被点最少（优先关照）")
+                    .font(.system(size: Type.label, weight: .bold))
+
+                if model.history.isEmpty {
+                    Text("点名后此处会自动统计被点最少的同学")
+                        .font(.system(size: Type.footnote))
+                        .foregroundStyle(.secondary)
+                } else {
+                    FlowGrid(items: model.leastPicked(of: model.classID, limit: 6), spacing: 6, minimum: 128) { stat in
+                        PickStatChip(no: model.fmtNo(stat.no), name: stat.name, count: stat.count)
                     }
                 }
-
-                Spacer(minLength: 4)
             }
-            .macPagePadding()
+            .padding(16)
         }
-        .background(Color.clear)
+        .frame(width: 390, height: 320)
     }
 
-    // MARK: 实体机械琴键排（▶ 点名 / ◀◀ 撤销 / ↻ 请假重抽 / ■ 清零）
+    // MARK: - 顶部弹层：点名选项
 
-    private var transportKeyRow: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                playKey
-                Divider().frame(height: 24)
-                undoKey
-                skipKey
-                resetKey
+    private var pickOptionsPopover: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("点名选项")
+                .font(.system(size: Type.label, weight: .bold))
+
+            HStack {
+                Text("自定义抽取人数")
+                    .font(.system(size: Type.body))
+                Spacer()
+                Stepper("\(model.pickCount) 人", value: model.binding(\.pickCount), in: 1...10)
+                    .fixedSize()
             }
-            .frame(maxWidth: .infinity)
 
-            VStack(spacing: 10) {
-                playKey
-                HStack(spacing: 10) {
-                    undoKey
-                    skipKey
-                    resetKey
-                }
+            HStack {
+                Text("主显内容")
+                    .font(.system(size: Type.body))
+                Spacer()
+                InlineChoicePills(
+                    options: PickDisplayPrimary.allCases.map { ($0.shortTitle, $0) },
+                    selection: model.binding(\.pickDisplayPrimary)
+                )
             }
-            .frame(maxWidth: .infinity)
+
+            Toggle("公平点名（少点优先）", isOn: model.binding(\.fairPick))
+                .toggleStyle(.switch)
+            Toggle("本轮不重复", isOn: model.binding(\.noRepeat))
+                .toggleStyle(.switch)
+            Toggle("学号补零（07 号）", isOn: model.binding(\.padZero))
+                .toggleStyle(.switch)
         }
+        .padding(16)
+        .frame(width: 280)
     }
 
-    private var playKey: some View {
-        CassetteTransportKey(
-            title: model.pickRolling ? "放带中…" : "点名",
-            symbol: model.pickRolling ? "waveform" : "play.fill",
-            prominent: true,
-            disabled: model.pickRolling || model.classCount == 0,
-            shortcut: .defaultAction
-        ) {
-            model.drawPick()
-        }
-    }
-
-    private var undoKey: some View {
-        CassetteTransportKey(
-            title: "撤销",
-            symbol: "backward.fill",
-            disabled: model.pickRolling || !model.canUndo
-        ) {
-            model.undoPick()
-        }
-        .help("倒带：撤销上一次点名（⌘Z）")
-    }
-
-    private var skipKey: some View {
-        CassetteTransportKey(
-            title: "请假重抽",
-            symbol: "arrow.triangle.2.circlepath",
-            disabled: model.pickRolling || !model.canUndo || model.pickResults.isEmpty
-        ) {
-            model.skipAndRedraw()
-        }
-        .help("撤销刚才抽中的同学并立刻补抽（不计入已抽与点名统计）")
-    }
-
-    private var resetKey: some View {
-        CassetteTransportKey(
-            title: "清零",
-            symbol: "stop.fill",
-            disabled: model.pickRolling || drawnList.isEmpty
-        ) {
-            model.resetPick()
-        }
-        .help("将本班磁带倒回起点，清空本轮已抽记录")
+    private var glassRim: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color.white.opacity(scheme == .dark ? 0.22 : 0.92),
+                Color.primary.opacity(scheme == .dark ? 0.08 : 0.09)
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
     }
 }
 
-/// 「被点次数」小胶囊：0 次用国际橙标出来 —— 那才是老师真正要留意的人。
+/// 「被点次数」小胶囊
 private struct PickStatChip: View {
     @Environment(\.colorScheme) private var scheme
     let no: String

@@ -181,12 +181,36 @@ struct RootView: View {
                         }
                     }
 
-                    sectionLabel("随机工具")
-                    ForEach(filteredTools) { tool in
-                        sideRow(title: tool.title, symbol: tool.symbol,
-                                selected: model.selection == .tool(tool)) {
-                            withAnimation(.snappy(duration: 0.18)) {
-                                model.selection = .tool(tool)
+                    sectionLabel("课堂工具")
+                    if query.isEmpty {
+                        LazyVGrid(
+                            columns: [
+                                GridItem(.flexible(), spacing: 6),
+                                GridItem(.flexible(), spacing: 6)
+                            ],
+                            spacing: 6
+                        ) {
+                            ForEach(filteredTools) { tool in
+                                SidebarToolTile(
+                                    title: tool.title,
+                                    symbol: tool.symbol,
+                                    selected: model.selection == .tool(tool)
+                                ) {
+                                    withAnimation(.snappy(duration: 0.18)) {
+                                        model.selection = .tool(tool)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 2)
+                        .padding(.top, 2)
+                    } else {
+                        ForEach(filteredTools) { tool in
+                            sideRow(title: tool.title, symbol: tool.symbol,
+                                    selected: model.selection == .tool(tool)) {
+                                withAnimation(.snappy(duration: 0.18)) {
+                                    model.selection = .tool(tool)
+                                }
                             }
                         }
                     }
@@ -213,6 +237,36 @@ struct RootView: View {
                 .padding(.bottom, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            Divider().opacity(0.6)
+            HStack(spacing: 6) {
+                Button {
+                    withAnimation(.snappy(duration: 0.18)) { model.selection = .settings }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 12, weight: .medium))
+                        Text("设置与名单")
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                    .foregroundStyle(model.selection == .settings ? Tactile.signalOrange : Color.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                Spacer(minLength: 0)
+
+                Text("v4.5")
+                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                    .foregroundStyle(Tactile.signalOrange)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2.5)
+                    .background(Tactile.signalOrange.opacity(0.12), in: Capsule())
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
         }
     }
 
@@ -296,13 +350,14 @@ struct RootView: View {
     /// 侧边栏的一行（班级 / 工具 / 历史都用它，样式统一，带原生悬停反馈）。
     private func sideRow(title: String, symbol: String, selected: Bool,
                          ledState: TactileLED.State? = nil,
+                         progress: Double? = nil,
                          trailing: String? = nil,
                          trailingTint: Color = .secondary,
                          badge: String? = nil,
                          indent: Bool = false,
                          action: @escaping () -> Void) -> some View {
         SidebarRowButton(title: title, symbol: symbol, selected: selected,
-                         ledState: ledState,
+                         ledState: ledState, progress: progress,
                          trailing: trailing, trailingTint: trailingTint,
                          badge: badge, indent: indent, action: action)
     }
@@ -355,11 +410,13 @@ struct RootView: View {
     private func classRow(_ cls: ClassRoster.SchoolClass) -> some View {
         let drawn = model.drawnCount(of: cls.id)
         let total = model.names(of: cls.id).count
+        let prog: Double = total > 0 ? min(1, Double(drawn) / Double(total)) : 0
         let led: TactileLED.State = total > 0 && drawn >= total ? .done : (drawn > 0 ? .active : .off)
         return sideRow(title: cls.shortTitle,
                        symbol: "graduationcap",
                        selected: model.selection == .classroom(cls.id),
                        ledState: led,
+                       progress: prog,
                        trailing: "\(drawn)/\(total)",
                        trailingTint: led == .done ? Tactile.ledGreen : (drawn > 0 ? Tactile.signalOrange : .secondary),
                        indent: true) {
@@ -780,12 +837,59 @@ struct CollapsibleRows<Content: View>: View {
 // MARK: - 选班大厅（课堂就绪）
 
 /// 4.0 触感工业风侧边栏行：班级带迷你 LED 状态灯，选中态为阳极氧化凸起按键 + 左侧国际橙信号条。
+private struct SidebarToolTile: View {
+    @Environment(\.colorScheme) private var scheme
+    let title: String
+    let symbol: String
+    let selected: Bool
+    let action: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.system(size: 13.5, weight: selected ? .semibold : .medium))
+                    .foregroundStyle(selected ? Tactile.signalOrange : Color.primary.opacity(0.75))
+                Text(title)
+                    .font(.system(size: 11, weight: selected ? .semibold : .medium))
+                    .foregroundStyle(selected ? Tactile.signalOrange : Color.primary.opacity(0.85))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 4)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+                if selected {
+                    shape.fill(Tactile.signalOrange.opacity(scheme == .dark ? 0.22 : 0.12))
+                        .overlay { shape.strokeBorder(Tactile.signalOrange.opacity(0.45), lineWidth: 0.9) }
+                } else {
+                    shape.fill(
+                        hovering
+                            ? Color.primary.opacity(scheme == .dark ? 0.10 : 0.06)
+                            : Color.primary.opacity(scheme == .dark ? 0.045 : 0.03)
+                    )
+                    .overlay {
+                        shape.strokeBorder(Color.primary.opacity(scheme == .dark ? 0.08 : 0.06), lineWidth: 0.6)
+                    }
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+    }
+}
+
 private struct SidebarRowButton: View {
     @Environment(\.colorScheme) private var scheme
     let title: String
     let symbol: String
     let selected: Bool
     var ledState: TactileLED.State? = nil
+    var progress: Double? = nil
     var trailing: String? = nil
     var trailingTint: Color = .secondary
     var badge: String? = nil
@@ -797,7 +901,25 @@ private struct SidebarRowButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if let ledState {
+                if let progress {
+                    if progress >= 1.0 {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(Tactile.ledGreen)
+                            .frame(width: 20)
+                    } else {
+                        ZStack {
+                            Circle()
+                                .stroke(Color.primary.opacity(0.14), lineWidth: 2)
+                            Circle()
+                                .trim(from: 0, to: progress)
+                                .stroke(Tactile.signalOrange, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        }
+                        .frame(width: 12.5, height: 12.5)
+                        .frame(width: 20)
+                    }
+                } else if let ledState {
                     TactileLED(state: ledState, size: 7)
                         .frame(width: 20)
                 } else {
