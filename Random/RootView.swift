@@ -54,9 +54,19 @@ struct RootView: View {
             minSize: CGSize(width: Self.minWindowWidth, height: Self.minWindowHeight)
         ))
         .background(WindowAccessor { win in
+            let isFirstAttach = (win != nil && hostWindow !== win)
             hostWindow = win
             stageController.attachHostWindow(win)
             miniController.attachHostWindow(win)
+            if isFirstAttach, let win {
+                // 消除窗口冷启动时系统自动给标题栏侧边栏按钮套上的蓝色键盘焦点环
+                DispatchQueue.main.async { win.makeFirstResponder(nil) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                    if let r = win.firstResponder, !(r is NSTextView) {
+                        win.makeFirstResponder(nil)
+                    }
+                }
+            }
         })
         // 直接把 .randomroster / .json 名单文件拖进窗口即可导入
         .onDrop(of: [.fileURL], isTargeted: nil) { handleDrop($0) }
@@ -1017,7 +1027,7 @@ struct WelcomeView: View {
                     .font(.system(size: 26, weight: .bold))
                     .foregroundStyle(Color.primary)
 
-                Text("选择下方班级立即放带点名，或在右侧快捷入口直达课堂互动工具")
+                Text("选择下方班级立即开始点名，或在右侧快捷入口直达课堂互动工具")
                     .font(.system(size: Type.body))
                     .foregroundStyle(Color.secondary)
 
