@@ -555,9 +555,6 @@ struct ExternalStageRootView: View {
                     .foregroundStyle(model.resolvedStageAccent)
                 Text("Random 拓展屏已就绪")
                     .font(.system(size: 28, weight: .bold))
-                Text("在主屏选择班级或工具并点击抽取，结果将实时呈现在此处")
-                    .font(.system(size: Type.panelTitle))
-                    .foregroundStyle(.secondary)
             }
         }
     }

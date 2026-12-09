@@ -762,10 +762,14 @@ final class AppModel {
     var pickCount: Int = 1 { didSet { persist() } }
     var effectivePickCount: Int { min(max(1, pickCount), 10) }
 
-    /// 音效开关（默认开）。关掉后连音频引擎都不会被创建。
+    /// 全局声音开关（含提示音效与语音播报，默认开）。关掉后连音频引擎都不会被创建，且立刻停止当前语音播报。
     var soundOn: Bool = true {
         didSet {
             Sound.enabled = soundOn
+            if !soundOn {
+                speechWorkItem?.cancel()
+                Speech.shared.stop()
+            }
             persist()
         }
     }
@@ -1084,11 +1088,16 @@ final class AppModel {
                             numbers: final,
                             text: names.isEmpty ? nums : "\(nums) \(names.joined(separator: "、"))")
 
-            // 念出姓名。等钟声落下去一点再开口，不然和钟声叠在一起听不清。
+            // 念出姓名。等钟声落下去一点再开口，不然和钟声叠在一起听不清；静音状态下不播报。
             self.speechWorkItem?.cancel()
-            let item = DispatchWorkItem { Speech.shared.announce(names) }
-            self.speechWorkItem = item
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: item)
+            if self.soundOn {
+                let item = DispatchWorkItem { [weak self] in
+                    guard self?.soundOn == true else { return }
+                    Speech.shared.announce(names)
+                }
+                self.speechWorkItem = item
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: item)
+            }
         })
     }
 

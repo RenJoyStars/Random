@@ -275,12 +275,6 @@ struct RandomNumberView: View {
                             }
                         }
                     }
-
-                    Text("开启后它就像点名一样不会重复；关掉则每次都是独立随机（真的会连抽同一个数）。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 4)
                 }
 
                 Spacer(minLength: 2)
@@ -464,7 +458,7 @@ struct CoinView: View {
                 }
 
                 CardGroup {
-                    OptionBar("自定义两面文字", hint: "可改为「唱/奏」「男/女」等课堂二选一") {
+                    OptionBar("自定义两面文字") {
                         HStack(spacing: 8) {
                             TextField("正", text: model.binding(\.coinHeadsLabel))
                                 .textFieldStyle(.roundedBorder)
@@ -774,7 +768,7 @@ struct YesNoView: View {
                 SectionLabel("文案客制化")
 
                 CardGroup {
-                    OptionBar("自定义结果文字", hint: "默认「是 / 否」，可改为「加练 / 下课」等") {
+                    OptionBar("自定义结果文字") {
                         HStack(spacing: 8) {
                             TextField("是", text: model.binding(\.yesLabel))
                                 .textFieldStyle(.roundedBorder)
@@ -985,7 +979,7 @@ struct GroupPickView: View {
 
                 CardGroup {
                     if model.groupPickMode == 0 {
-                        OptionBar("组数", hint: "全班共分成几个小组") {
+                        OptionBar("组数") {
                             NumberField(value: model.binding(\.groupPickTotal), suffix: "组", range: 2...16)
                         }
                     } else if model.groupPickMode == 3 {

@@ -66,58 +66,19 @@ struct ClassroomView: View {
         .accessibilityLabel(hasPickedNames ? model.pickedNames.joined(separator: "、") : model.pickMessage)
     }
 
-    // MARK: - 背景光晕与同心液态玻璃环
+    // MARK: - 极简环境微光（去圆环，保持纯粹留白）
 
     private var stageBackdrop: some View {
-        ZStack {
-            // 极轻的冷蓝日光/深海折射氛围
-            RadialGradient(
-                colors: [
-                    Tactile.signalOrange.opacity(scheme == .dark ? (model.pickRolling ? 0.16 : 0.08) : (model.pickRolling ? 0.11 : 0.055)),
-                    Color.clear
-                ],
-                center: .center,
-                startRadius: 20,
-                endRadius: 360
-            )
-            .animation(.easeInOut(duration: 0.35), value: model.pickRolling)
-
-            // 外层同心玻璃光环
-            Circle()
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(scheme == .dark ? 0.12 : 0.85),
-                            Tactile.signalOrange.opacity(model.pickRolling ? 0.28 : 0.08),
-                            Color.primary.opacity(scheme == .dark ? 0.04 : 0.05)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: model.pickRolling ? 1.5 : 1
-                )
-                .background(
-                    Circle().fill(
-                        Color.white.opacity(scheme == .dark ? 0.018 : 0.24)
-                    )
-                )
-                .frame(width: 400, height: 400)
-                .scaleEffect(model.pickRolling ? 1.04 : 1.0)
-                .animation(.easeInOut(duration: 0.55).repeatCount(model.pickRolling ? 12 : 1, autoreverses: true), value: model.pickRolling)
-
-            // 内层同心玻璃聚光环
-            Circle()
-                .strokeBorder(
-                    Color.white.opacity(scheme == .dark ? 0.09 : 0.72),
-                    lineWidth: 0.9
-                )
-                .background(
-                    Circle().fill(
-                        Color.white.opacity(scheme == .dark ? 0.025 : 0.34)
-                    )
-                )
-                .frame(width: 274, height: 274)
-        }
+        RadialGradient(
+            colors: [
+                Tactile.signalOrange.opacity(scheme == .dark ? (model.pickRolling ? 0.14 : 0.05) : (model.pickRolling ? 0.09 : 0.03)),
+                Color.clear
+            ],
+            center: .center,
+            startRadius: 10,
+            endRadius: 340
+        )
+        .animation(.easeInOut(duration: 0.35), value: model.pickRolling)
         .allowsHitTesting(false)
     }
 
@@ -223,7 +184,7 @@ struct ClassroomView: View {
 
     private var centerpieceReveal: some View {
         let s = model.effectiveStageScale
-        return VStack(spacing: 18) {
+        return VStack(spacing: 22) {
             // 顶部小状态胶囊
             HStack(spacing: 6) {
                 if model.pickRolling {
@@ -263,27 +224,22 @@ struct ClassroomView: View {
                         .foregroundStyle(.tertiary)
                 }
             } else if model.pickResults.isEmpty {
-                VStack(spacing: 10) {
-                    Text("准备就绪")
-                        .font(.system(size: 56 * s, weight: .bold, design: .rounded))
-                        .foregroundStyle(.primary.opacity(0.86))
-                    Text("按空格键、回车或点击下方「开始点名」")
-                        .font(.system(size: Type.body))
-                        .foregroundStyle(.secondary)
-                }
+                Text("准备就绪")
+                    .font(.system(size: 58 * s, weight: .bold, design: .rounded))
+                    .foregroundStyle(.primary.opacity(0.86))
             } else if model.pickResults.count == 1, let no = model.pickResults.first {
                 let numText = "\(model.fmtNo(no)) 号"
                 let nameText = model.name(no: no)
-                HStack(alignment: .firstTextBaseline, spacing: 18) {
+                VStack(spacing: 10) {
                     if model.pickDisplayPrimary == .number {
                         Text(numText)
-                            .font(.system(size: 62 * s, weight: .heavy, design: .rounded))
+                            .font(.system(size: 76 * s, weight: .heavy, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(Tactile.signalOrange)
                             .contentTransition(.numericText())
                         if let nameText {
                             Text(nameText)
-                                .font(.system(size: 72 * s, weight: .bold))
+                                .font(.system(size: 50 * s, weight: .bold))
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
@@ -291,14 +247,18 @@ struct ClassroomView: View {
                     } else {
                         if let nameText {
                             Text(nameText)
-                                .font(.system(size: 74 * s, weight: .bold))
+                                .font(.system(size: 82 * s, weight: .bold))
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
                         }
                         Text(numText)
-                            .font(.system(size: 40 * s, weight: .bold, design: .monospaced))
+                            .font(.system(size: 26 * s, weight: .bold, design: .monospaced))
+                            .monospacedDigit()
                             .foregroundStyle(Tactile.signalOrange)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 5)
+                            .background(Tactile.signalOrange.opacity(0.10), in: Capsule())
                             .contentTransition(.numericText())
                     }
                 }
@@ -535,7 +495,7 @@ struct ClassroomView: View {
                         .font(.system(size: Type.label, weight: .bold))
                     Spacer()
                     if !drawnList.isEmpty {
-                        Text("点击姓名放回本轮")
+                        Text("点选可放回")
                             .font(.system(size: Type.caption))
                             .foregroundStyle(.secondary)
                     }
@@ -560,7 +520,7 @@ struct ClassroomView: View {
                     .font(.system(size: Type.label, weight: .bold))
 
                 if model.history.isEmpty {
-                    Text("点名后此处会自动统计被点最少的同学")
+                    Text("暂无统计")
                         .font(.system(size: Type.footnote))
                         .foregroundStyle(.secondary)
                 } else {
@@ -577,37 +537,97 @@ struct ClassroomView: View {
     // MARK: - 顶部弹层：点名选项
 
     private var pickOptionsPopover: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("点名选项")
-                .font(.system(size: Type.label, weight: .bold))
-
-            HStack {
-                Text("自定义抽取人数")
-                    .font(.system(size: Type.body))
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("点名选项")
+                    .font(.system(size: 14, weight: .bold))
                 Spacer()
-                Stepper("\(model.pickCount) 人", value: model.binding(\.pickCount), in: 1...10)
-                    .fixedSize()
+                Text("每次抽 \(model.pickCount) 人")
+                    .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
             }
 
-            HStack {
-                Text("主显内容")
-                    .font(.system(size: Type.body))
-                Spacer()
-                InlineChoicePills(
-                    options: PickDisplayPrimary.allCases.map { ($0.shortTitle, $0) },
-                    selection: model.binding(\.pickDisplayPrimary)
-                )
+            // 第一组：抽取参数
+            VStack(spacing: 12) {
+                HStack {
+                    Text("自定义抽取人数")
+                        .font(.system(size: Type.body, weight: .medium))
+                    Spacer()
+                    HStack(spacing: 0) {
+                        Button {
+                            if model.pickCount > 1 { model.pickCount -= 1 }
+                        } label: {
+                            Image(systemName: "minus")
+                                .font(.system(size: 11, weight: .bold))
+                                .frame(width: 28, height: 26)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(model.pickCount <= 1)
+                        .opacity(model.pickCount <= 1 ? 0.32 : 0.85)
+
+                        Text("\(model.pickCount) 人")
+                            .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                            .monospacedDigit()
+                            .frame(minWidth: 42)
+                            .multilineTextAlignment(.center)
+
+                        Button {
+                            if model.pickCount < 10 { model.pickCount += 1 }
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.system(size: 11, weight: .bold))
+                                .frame(width: 28, height: 26)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(model.pickCount >= 10)
+                        .opacity(model.pickCount >= 10 ? 0.32 : 0.85)
+                    }
+                    .background(
+                        Capsule().fill(Color.primary.opacity(scheme == .dark ? 0.10 : 0.06))
+                    )
+                    .overlay {
+                        Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.7)
+                    }
+                }
+
+                HStack {
+                    Text("主显内容")
+                        .font(.system(size: Type.body, weight: .medium))
+                    Spacer()
+                    InlineChoicePills(
+                        options: PickDisplayPrimary.allCases.map { ($0.shortTitle, $0) },
+                        selection: model.binding(\.pickDisplayPrimary)
+                    )
+                }
             }
 
-            Toggle("公平点名（少点优先）", isOn: model.binding(\.fairPick))
-                .toggleStyle(.switch)
-            Toggle("本轮不重复", isOn: model.binding(\.noRepeat))
-                .toggleStyle(.switch)
-            Toggle("学号补零（07 号）", isOn: model.binding(\.padZero))
-                .toggleStyle(.switch)
+            Divider().opacity(0.45)
+
+            // 第二组：点名规则（简洁单行，全部严格右对齐）
+            VStack(spacing: 10) {
+                optionToggleRow(title: "公平点名", isOn: model.binding(\.fairPick))
+                optionToggleRow(title: "本轮不重复", isOn: model.binding(\.noRepeat))
+                optionToggleRow(title: "学号补零", isOn: model.binding(\.padZero))
+            }
         }
         .padding(16)
-        .frame(width: 280)
+        .frame(width: 276)
+    }
+
+    private func optionToggleRow(title: String, isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(.system(size: Type.body, weight: .medium))
+                .foregroundStyle(.primary)
+            Spacer(minLength: 8)
+            Toggle("", isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+        }
     }
 
     private var glassRim: LinearGradient {

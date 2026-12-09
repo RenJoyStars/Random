@@ -293,7 +293,7 @@ extension RosterFormat {
             schemaVersion: "3.0",
             name: name ?? "Random 导出名单",
             updatedAt: df.string(from: Date()),
-            source: "Random 4.5",
+            source: "Random 4.6",
             classes: entries
         )
     }

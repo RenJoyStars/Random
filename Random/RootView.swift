@@ -34,6 +34,11 @@ struct RootView: View {
     @State private var stageController = ExternalStageController.shared
     @State private var miniController = MiniFloatingController.shared
     @State private var showStagePopover = false
+    @State private var hoverSettingsFooter = false
+    @State private var hoverUpdateFooter = false
+    @State private var checkingUpdate = false
+    @State private var navBackStack: [SidebarItem] = []
+    @State private var isNavigatingBack = false
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
@@ -94,12 +99,39 @@ struct RootView: View {
             // 冷启动默认进入选班大厅，所有年级默认保持收起状态
             if case .classroom = model.selection { focusGrade(force: true) }
         }
+        .onChange(of: model.selection) { oldValue, newValue in
+            guard oldValue != newValue else { return }
+            if isNavigatingBack {
+                isNavigatingBack = false
+            } else {
+                navBackStack.append(oldValue)
+                if navBackStack.count > 30 {
+                    navBackStack.removeFirst(navBackStack.count - 30)
+                }
+            }
+        }
         .onChange(of: model.classID) { _, _ in focusGrade() }
         .onChange(of: model.activeClasses.count) { _, _ in focusGrade(force: true) }
         .onChange(of: model.externalStagePulse) { _, _ in stageController.syncWithModel(model) }
         .onChange(of: model.isRolling) { _, _ in stageController.syncWithModel(model) }
         .onChange(of: model.countdownRunning) { _, _ in stageController.syncWithModel(model) }
         .onChange(of: model.externalStageMode) { _, _ in stageController.syncWithModel(model) }
+    }
+
+    /// 返回上一个浏览过的页面（若该班级已被删除则自动跳过）
+    private func navigateBack() {
+        while let prev = navBackStack.popLast() {
+            if case .classroom(let id) = prev,
+               !model.activeClasses.contains(where: { $0.id == id }) {
+                continue
+            }
+            if prev == model.selection { continue }
+            isNavigatingBack = true
+            withAnimation(.snappy(duration: 0.18)) {
+                model.selection = prev
+            }
+            return
+        }
     }
 
     /// 仅在进入具体班级时展开该班所在的分类
@@ -248,8 +280,8 @@ struct RootView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            Divider().opacity(0.6)
-            HStack(spacing: 6) {
+            Divider().opacity(0.45)
+            HStack(spacing: 4) {
                 Button {
                     withAnimation(.snappy(duration: 0.18)) { model.selection = .settings }
                 } label: {
@@ -258,26 +290,130 @@ struct RootView: View {
                             .font(.system(size: 12, weight: .medium))
                         Text("设置与名单")
                             .font(.system(size: 12, weight: .medium))
+                            .lineLimit(1)
                     }
-                    .foregroundStyle(model.selection == .settings ? Tactile.signalOrange : Color.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 6)
-                    .contentShape(Rectangle())
+                    .foregroundStyle(model.selection == .settings ? Tactile.signalOrange : Color.primary.opacity(0.82))
+                    .frame(minHeight: 30)
+                    .padding(.horizontal, 9)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(
+                            model.selection == .settings
+                                ? Tactile.signalOrange.opacity(scheme == .dark ? 0.18 : 0.11)
+                                : (hoverSettingsFooter
+                                    ? Color.primary.opacity(scheme == .dark ? 0.10 : 0.06)
+                                    : Color.clear)
+                        )
+                    )
+                    .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
                 .buttonStyle(.plain)
+                .onHover { hoverSettingsFooter = $0 }
+                .help("打开设置与班级名单管理")
 
-                Spacer(minLength: 0)
+                Spacer(minLength: 4)
 
-                Text("v4.5")
-                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Tactile.signalOrange)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2.5)
-                    .background(Tactile.signalOrange.opacity(0.12), in: Capsule())
+                Button {
+                    checkForUpdates()
+                } label: {
+                    HStack(spacing: 4) {
+                        if checkingUpdate {
+                            ProgressView()
+                                .controlSize(.mini)
+                                .scaleEffect(0.72)
+                        } else {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.system(size: 10.5, weight: .medium))
+                        }
+                        Text(checkingUpdate ? "检查中" : "检查更新")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(hoverUpdateFooter ? Color.primary.opacity(0.85) : Color.secondary)
+                    .frame(minHeight: 30)
+                    .padding(.horizontal, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(
+                            hoverUpdateFooter
+                                ? Color.primary.opacity(scheme == .dark ? 0.10 : 0.06)
+                                : Color.clear
+                        )
+                    )
+                    .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .disabled(checkingUpdate)
+                .onHover { hoverUpdateFooter = $0 }
+                .help("检查 Random 是否有新版本发布")
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
         }
+    }
+
+    private func checkForUpdates() {
+        guard !checkingUpdate else { return }
+        checkingUpdate = true
+
+        let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "4.6"
+        guard let url = URL(string: "https://api.github.com/repos/RenJoyStars/Random/releases/latest") else {
+            checkingUpdate = false
+            return
+        }
+
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
+        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        req.setValue("Random/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+
+        URLSession.shared.dataTask(with: req) { data, response, error in
+            DispatchQueue.main.async {
+                checkingUpdate = false
+                let downloadURL = URL(string: "https://renqiaoyi.cn/random/#download")!
+
+                guard error == nil,
+                      let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode),
+                      let data,
+                      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let rawTag = json["tag_name"] as? String else {
+                    let alert = NSAlert()
+                    alert.alertStyle = .informational
+                    alert.messageText = "暂时无法连接更新服务器"
+                    alert.informativeText = "当前版本为 Random \(currentVersion)。如处于离线教室环境，可在联网后前往官网查看最新版本。"
+                    alert.addButton(withTitle: "打开官网下载页")
+                    alert.addButton(withTitle: "好的")
+                    if alert.runModal() == .alertFirstButtonReturn {
+                        NSWorkspace.shared.open(downloadURL)
+                    }
+                    return
+                }
+
+                let latestVersion = rawTag.trimmingCharacters(in: CharacterSet(charactersIn: "vV "))
+                let releasePage = (json["html_url"] as? String).flatMap(URL.init(string:)) ?? downloadURL
+
+                if latestVersion.compare(currentVersion, options: .numeric) == .orderedDescending {
+                    let alert = NSAlert()
+                    alert.alertStyle = .informational
+                    alert.messageText = "发现新版本 Random \(latestVersion)"
+                    alert.informativeText = "当前版本：\(currentVersion)\n最新版本：\(latestVersion)\n\n可前往官网下载最新安装包覆盖安装。"
+                    alert.addButton(withTitle: "前往官网下载")
+                    alert.addButton(withTitle: "查看更新说明")
+                    alert.addButton(withTitle: "稍后再说")
+                    let res = alert.runModal()
+                    if res == .alertFirstButtonReturn {
+                        NSWorkspace.shared.open(downloadURL)
+                    } else if res == .alertSecondButtonReturn {
+                        NSWorkspace.shared.open(releasePage)
+                    }
+                } else {
+                    let alert = NSAlert()
+                    alert.alertStyle = .informational
+                    alert.messageText = "已是最新版本"
+                    alert.informativeText = "当前运行的 Random \(currentVersion) 已是最新发布版本。"
+                    alert.addButton(withTitle: "好的")
+                    alert.runModal()
+                }
+            }
+        }.resume()
     }
 
     /// 搜索框自己画：`.searchable(placement: .sidebar)` 只能挂在 List 上，
@@ -543,7 +679,7 @@ struct RootView: View {
         switch item {
         case .welcome:
             guard model.hasClasses else { return "尚未导入名单" }
-            return "\(model.activeClasses.count) 个班级就绪 · 点击进入上课"
+            return "\(model.activeClasses.count) 个班级"
         case .classroom(let id):
             guard model.hasClasses else { return "尚未导入名单" }
             return "\(model.names(of: id).count) 人 · 已抽 \(model.drawnCount(of: id))"
@@ -560,6 +696,17 @@ struct RootView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button {
+                navigateBack()
+            } label: {
+                Label("返回", systemImage: "chevron.left")
+            }
+            .disabled(navBackStack.isEmpty)
+            .keyboardShortcut("[", modifiers: .command)
+            .help(navBackStack.last.map { "返回「\(title(for: $0))」（⌘[）" } ?? "没有可返回的上一页")
+        }
+
         ToolbarItem(placement: .primaryAction) {
             Button {
                 miniController.toggle(from: hostWindow)
@@ -607,10 +754,10 @@ struct RootView: View {
             Button {
                 model.soundOn.toggle()
             } label: {
-                Label(model.soundOn ? "音效已开" : "音效已关",
+                Label(model.soundOn ? "声音已开" : "已静音",
                       systemImage: model.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
             }
-            .help(model.soundOn ? "音效已开，点一下关闭（⇧⌘M）" : "音效已关，点一下打开（⇧⌘M）")
+            .help(model.soundOn ? "音效与语音播报已开，点一下全局静音（⇧⌘M）" : "已静音（含音效与语音播报），点一下开启（⇧⌘M）")
 
             Button {
                 model.undoCurrent()
@@ -1021,15 +1168,11 @@ struct WelcomeView: View {
     // MARK: 顶部就绪舞台
 
     private var heroStage: some View {
-        StageCard(minHeight: 132, ambientTint: model.resolvedStageAccent) {
-            VStack(spacing: 10) {
+        StageCard(minHeight: 112, ambientTint: model.resolvedStageAccent) {
+            VStack(spacing: 16) {
                 Text("今天上哪个班？")
-                    .font(.system(size: 26, weight: .bold))
+                    .font(.system(size: 28, weight: .bold))
                     .foregroundStyle(Color.primary)
-
-                Text("选择下方班级立即开始点名，或在右侧快捷入口直达课堂互动工具")
-                    .font(.system(size: Type.body))
-                    .foregroundStyle(Color.secondary)
 
                 if let recent = recentClass {
                     let drawn = model.drawnCount(of: recent.id)
@@ -1040,10 +1183,9 @@ struct WelcomeView: View {
                             model.selection = .classroom(recent.id)
                         }
                     }
-                    .padding(.top, 4)
                 }
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
         }
     }
 
@@ -1085,10 +1227,10 @@ struct WelcomeView: View {
             }
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 180, maximum: 260), spacing: 12)], spacing: 12) {
-                QuickToolTile(tool: .grouping, subtitle: "全班随机拆分小组")
-                QuickToolTile(tool: .groupPick, subtitle: "抽取小组或二/四部合唱")
-                QuickToolTile(tool: .countdown, subtitle: "课堂互动与答题倒计时")
-                QuickToolTile(tool: .sequence, subtitle: "全班乱序出场表演")
+                QuickToolTile(tool: .grouping)
+                QuickToolTile(tool: .groupPick)
+                QuickToolTile(tool: .countdown)
+                QuickToolTile(tool: .sequence)
             }
         }
     }
@@ -1110,12 +1252,11 @@ struct WelcomeView: View {
     }
 }
 
-/// 课堂常用工具入口磁贴（4.0 触感工业风）
+/// 课堂常用工具入口磁贴
 private struct QuickToolTile: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
     let tool: Tool
-    let subtitle: String
     @State private var isHovered = false
 
     var body: some View {
@@ -1124,26 +1265,27 @@ private struct QuickToolTile: View {
                 model.selection = .tool(tool)
             }
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 11) {
                 Image(systemName: tool.symbol)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Tactile.signalOrange)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 34, height: 34)
                     .background(Tactile.recess(scheme),
                                 in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tool.title)
-                        .font(.system(size: Type.body, weight: .semibold))
-                        .foregroundStyle(Color.primary)
-                    Text(subtitle)
-                        .font(.system(size: Type.caption))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                Text(tool.title)
+                    .font(.system(size: Type.body, weight: .semibold))
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(1)
+
                 Spacer(minLength: 0)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.tertiary)
             }
-            .padding(12)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .background {
                 let shape = RoundedRectangle(cornerRadius: LayoutMetrics.cardCornerRadius, style: .continuous)
                 shape

@@ -241,8 +241,16 @@ final class Speech {
         names.filter { !$0.isEmpty }.joined(separator: "、")
     }
 
-    /// 朗读点名结果
+    /// 立即停止当前语音播报（全局静音或撤销时调用）
+    func stop() {
+        if synth.isSpeaking {
+            synth.stopSpeaking(at: .immediate)
+        }
+    }
+
+    /// 朗读点名结果（受全局静音开关 Sound.enabled 约束）
     func announce(_ names: [String]) {
+        guard Sound.enabled else { return }
         let text = Self.announcement(for: names)
         guard !text.isEmpty else { return }
         speak(text)

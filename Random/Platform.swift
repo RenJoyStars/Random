@@ -107,7 +107,7 @@ struct WindowAccessor: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let view = PassthroughView(frame: .zero)
         DispatchQueue.main.async {
-            context.coordinator.lastResolved = view.window
+            context.coordinator.attach(window: view.window)
             onResolve(view.window)
         }
         return view
@@ -117,16 +117,69 @@ struct WindowAccessor: NSViewRepresentable {
         // ⚠️ 必须做同值判断。调用方拿到窗口后会写自己的 `@State`，
         // 而无条件回调会形成「body → updateNSView → 写 @State → body」的自我维持循环：
         // 窗口一次都没变，重绘却停不下来，CPU 一直空转。
-        // （同文件的 WindowMinSizeSetter 本来就做了同值保护，这里漏了。）
         let window = nsView.window
         guard window !== context.coordinator.lastResolved else { return }
-        context.coordinator.lastResolved = window
+        context.coordinator.attach(window: window)
         DispatchQueue.main.async { onResolve(window) }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    final class Coordinator { var lastResolved: NSWindow? }
+    final class Coordinator {
+        var lastResolved: NSWindow?
+        private var keyObserver: NSObjectProtocol?
+
+        deinit {
+            if let keyObserver { NotificationCenter.default.removeObserver(keyObserver) }
+        }
+
+        func attach(window: NSWindow?) {
+            lastResolved = window
+            if let keyObserver {
+                NotificationCenter.default.removeObserver(keyObserver)
+                self.keyObserver = nil
+            }
+            guard let window else { return }
+
+            Self.suppressTitlebarFocusRings(in: window)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak window] in
+                guard let window else { return }
+                Self.suppressTitlebarFocusRings(in: window)
+            }
+
+            keyObserver = NotificationCenter.default.addObserver(
+                forName: NSWindow.didBecomeKeyNotification,
+                object: window,
+                queue: .main
+            ) { [weak window] _ in
+                guard let window else { return }
+                Self.suppressTitlebarFocusRings(in: window)
+            }
+        }
+
+        /// 根治 macOS 标题栏 / 工具栏按钮（尤其是系统自带侧边栏折叠按钮）反复蹦出的蓝色键盘焦点环
+        private static func suppressTitlebarFocusRings(in window: NSWindow) {
+            guard let themeFrame = window.contentView?.superview else { return }
+            func walk(_ view: NSView) {
+                let cls = NSStringFromClass(type(of: view))
+                // 跳过主内容区，只作用于标题栏与工具栏容器
+                if view === window.contentView { return }
+                if let btn = view as? NSButton {
+                    btn.focusRingType = .none
+                    btn.refusesFirstResponder = true
+                } else if cls.contains("Toolbar") || cls.contains("Titlebar") {
+                    view.focusRingType = .none
+                }
+                for sub in view.subviews { walk(sub) }
+            }
+            walk(themeFrame)
+            if let r = window.firstResponder as? NSButton,
+               let content = window.contentView,
+               !r.isDescendant(of: content) {
+                window.makeFirstResponder(nil)
+            }
+        }
+    }
 }
 
 /// 单向汇报宿主窗口的宽度（窗口每被拖动一次就回调一次）。

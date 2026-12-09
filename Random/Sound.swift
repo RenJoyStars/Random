@@ -218,6 +218,8 @@ final class Sound {
     private var players: [AVAudioPlayerNode] = []
     private var cursor = 0
     private var running = false
+    /// 设备切换/拓扑变更后置 true，延后到下次真正发声时再懒重建，彻底避免后台休眠/拔插 HDMI 崩溃
+    private var needsReconfigure = false
     private var lastStartAttempt: Date = .distantPast
     private var previewTimer: Timer?
 
@@ -299,29 +301,21 @@ final class Sound {
         }
     }
 
-    /// 收到设备变更通知后做 0.2 秒异步防抖，避免 HDMI 握手期间多次通知引发抢跑或死锁
+    /// 收到音频输出设备变更或引擎配置变化时，只做安全停机并打上懒重建标记。
+    /// 绝不在后台闲置时主动调用 `engine.start()` / `node.play()`，彻底根治休眠、拔插 HDMI、
+    /// 切换蓝牙耳机瞬间因硬件未就绪引发的 `AVAudioPlayerNode` Objective-C 异常闪退。
     private func scheduleDeviceReconfigure() {
         restartWorkItem?.cancel()
-        let item = DispatchWorkItem { [weak self] in
-            self?.rebuildAndRestartEngine()
-        }
-        restartWorkItem = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: item)
-    }
-
-    /// 彻底平稳重置音频引擎并重新启动（支持握手延迟时的补刀重试）
-    private func rebuildAndRestartEngine(retryCount: Int = 1) {
-        guard let engine else { return }
+        restartWorkItem = nil
+        needsReconfigure = true
         running = false
-        if engine.isRunning { engine.stop() }
-        engine.reset()
-        reconnectNodes()
         lastStartAttempt = .distantPast
-
-        if !start() && retryCount > 0 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-                self?.rebuildAndRestartEngine(retryCount: retryCount - 1)
-            }
+        guard let engine else { return }
+        for node in players where node.isPlaying {
+            node.stop()
+        }
+        if engine.isRunning {
+            engine.stop()
         }
     }
 
@@ -440,30 +434,58 @@ final class Sound {
 
     private func play(_ buffer: AVAudioPCMBuffer?) {
         guard Sound.enabled, let buffer else { return }
-        guard start() else { return }
+        guard start(), let engine, engine.isRunning, !players.isEmpty else { return }
         applyVolume()
         let node = players[cursor % players.count]
         cursor = (cursor + 1) % players.count
+        guard node.engine === engine else {
+            needsReconfigure = true
+            return
+        }
         node.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
-        if !node.isPlaying { node.play() }
+        if engine.isRunning, !node.isPlaying {
+            node.play()
+        }
     }
 
     /// 需要时启动引擎；启动失败时有 0.25 秒微冷却，避免高频 tick 撞墙，但绝不死锁设备重连
     @discardableResult
     private func start() -> Bool {
         guard ensureAudioGraph(), let engine else { return false }
-        if running && engine.isRunning { return true }
+        if !needsReconfigure && running && engine.isRunning { return true }
         running = false
         let now = Date()
         if now.timeIntervalSince(lastStartAttempt) < 0.25 { return false }
         lastStartAttempt = now
+
+        if needsReconfigure {
+            for node in players where node.isPlaying { node.stop() }
+            if engine.isRunning { engine.stop() }
+            engine.reset()
+            reconnectNodes()
+            applyVolume()
+            needsReconfigure = false
+        }
+
+        // 硬件切换瞬态（如休眠唤醒、HDMI 刚断开）输出格式可能为 0Hz / 0ch，直接放弃本次发声而不触发 OC 异常
+        let outFmt = engine.outputNode.outputFormat(forBus: 0)
+        guard outFmt.sampleRate > 0, outFmt.channelCount > 0 else {
+            needsReconfigure = true
+            return false
+        }
+
         do {
             engine.prepare()
             try engine.start()
-            for node in players where !node.isPlaying { node.play() }
+            guard engine.isRunning else {
+                running = false
+                needsReconfigure = true
+                return false
+            }
             running = true
         } catch {
             running = false
+            needsReconfigure = true
         }
         return running
     }
