@@ -1,6 +1,6 @@
 [package]
 name = "random-pc"
-version = "4.2.0"
+version = "4.6.0"
 description = "Random 4.2 - Classroom Random Picker for Windows"
 authors = ["RenJoy"]
 edition = "2021"

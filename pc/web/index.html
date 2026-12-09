@@ -8,20 +8,20 @@
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
-      --bg: #F5F6FA;
-      --side: #F0F1F5;
+      --bg: #F5F5F7;
+      --side: #F5F5F7;
       --surface: #FFFFFF;
-      --surface-2: #F3F4F7;
-      --surface-3: #E8EAF0;
-      --ink: #16171A;
-      --ink-2: #555861;
-      --ink-3: #8E919B;
-      --line: rgba(22, 23, 26, 0.065);
-      --line-2: rgba(22, 23, 26, 0.12);
-      --accent: #007AFF;
-      --accent-2: #2E97FF;
-      --accent-dark: #005CE6;
-      --accent-soft: rgba(0, 122, 255, 0.11);
+      --surface-2: #F5F5F7;
+      --surface-3: #E8E8ED;
+      --ink: #1D1D1F;
+      --ink-2: #6E6E73;
+      --ink-3: #86868B;
+      --line: rgba(0, 0, 0, 0.08);
+      --line-2: rgba(0, 0, 0, 0.12);
+      --accent: #0071E3;
+      --accent-2: #0077ED;
+      --accent-dark: #005BB5;
+      --accent-soft: rgba(0, 113, 227, 0.10);
       --ok: #28A745;
       --warn: #E67700;
       --danger: #E02020;
@@ -44,15 +44,15 @@
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
       --shadow-card: 0 1px 2px rgba(0,0,0,0.025), 0 6px 20px rgba(0,0,0,0.04);
       --shadow-deck: 0 2px 6px rgba(0,0,0,0.06), 0 18px 42px rgba(0,0,0,0.10);
-      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Source Han Sans CN", sans-serif;
       --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei UI", sans-serif;
       --mono: ui-monospace, "SF Mono", SFMono-Regular, Consolas, monospace;
     }
 
     html[data-theme="dark"] {
-      --bg: #141518;
-      --side: #1A1B20;
-      --surface: #1F2127;
+      --bg: #000000;
+      --side: #111216;
+      --surface: #14151A;
       --surface-2: #262830;
       --surface-3: #2E313A;
       --ink: #F5F6FA;
@@ -222,7 +222,7 @@
     .lc-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
 
     /* =========================================================================
-       Cassette Deck MK IV (1:1 macOS Random 4.1 Hardware Craft)
+       Cassette Deck MK IV (1:1 macOS Random 4.6 Hardware Craft)
        ========================================================================= */
     .deck-shell {
       position: relative;
@@ -891,6 +891,10 @@
     }
     .mini-ico:hover { background: var(--accent-soft); color: var(--accent); }
     .mini-ico svg { width: 13px; height: 13px; }
+  
+    ::selection { background: rgba(0, 113, 227, 0.22); color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .topbar, .head-bar { backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
   </style>
 </head>
 <body>
@@ -2622,7 +2626,7 @@
           <div class="set-sec">关于</div>
           <div class="card-group">
             <div class="cg-row">
-              <div class="cg-text"><div class="cg-title">Random · v4.2</div><div class="cg-hint">中学一线老师自研 · 全部代码开源 · 100% 本地离线绝不上传</div></div>
+              <div class="cg-text"><div class="cg-title">Random · v4.6</div><div class="cg-hint">中学一线老师自研 · 全部代码开源 · 100% 本地离线绝不上传</div></div>
               <div class="cg-ctrl">
                 <a class="cg-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://renqiaoyi.cn/random/" target="_blank" rel="noopener">官网</a>
                 <a class="cg-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/RenJoyStars/Random" target="_blank" rel="noopener">GitHub</a>

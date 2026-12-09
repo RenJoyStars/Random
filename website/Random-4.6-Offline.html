@@ -1,0 +1,2885 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Random</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #F5F5F7;
+      --side: #F5F5F7;
+      --surface: #FFFFFF;
+      --surface-2: #F5F5F7;
+      --surface-3: #E8E8ED;
+      --ink: #1D1D1F;
+      --ink-2: #6E6E73;
+      --ink-3: #86868B;
+      --line: rgba(0, 0, 0, 0.08);
+      --line-2: rgba(0, 0, 0, 0.12);
+      --accent: #0071E3;
+      --accent-2: #0077ED;
+      --accent-dark: #005BB5;
+      --accent-soft: rgba(0, 113, 227, 0.10);
+      --ok: #28A745;
+      --warn: #E67700;
+      --danger: #E02020;
+
+      /* Cassette Deck MK IV — 1:1 Mac 4.1 Warm Anodized Aluminum */
+      --deck-top: #F6F5EF;
+      --deck-bot: #E3E1D8;
+      --deck-border: rgba(22, 23, 26, 0.12);
+      --deck-inset: #191B20;
+      --cassette-shell: #2A2C33;
+      --sticker-bg: #FBFBF8;
+      --sticker-ink: #1C1D21;
+      --window-bg: #111317;
+      --window-bg-2: #171A20;
+      --tape-ring: #252830;
+      --key-bg: linear-gradient(180deg, #FAF9F6, #E9E7DF);
+      --key-border: rgba(22, 23, 26, 0.15);
+      --screw: #C7C5BC;
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --shadow-card: 0 1px 2px rgba(0,0,0,0.025), 0 6px 20px rgba(0,0,0,0.04);
+      --shadow-deck: 0 2px 6px rgba(0,0,0,0.06), 0 18px 42px rgba(0,0,0,0.10);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Source Han Sans CN", sans-serif;
+      --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #000000;
+      --side: #111216;
+      --surface: #14151A;
+      --surface-2: #262830;
+      --surface-3: #2E313A;
+      --ink: #F5F6FA;
+      --ink-2: #9FA3B0;
+      --ink-3: #6D717E;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-2: rgba(255, 255, 255, 0.14);
+      --accent: #0A84FF;
+      --accent-2: #409CFF;
+      --accent-dark: #0066D6;
+      --accent-soft: rgba(10, 132, 255, 0.18);
+      --ok: #30D158;
+      --warn: #FF9F0A;
+      --danger: #FF453A;
+
+      --deck-top: #23252C;
+      --deck-bot: #1A1C22;
+      --deck-border: rgba(255, 255, 255, 0.11);
+      --deck-inset: #0E1014;
+      --cassette-shell: #1D2027;
+      --sticker-bg: #252831;
+      --sticker-ink: #F5F6FA;
+      --window-bg: #0B0C10;
+      --window-bg-2: #12141A;
+      --tape-ring: #1E2129;
+      --key-bg: linear-gradient(180deg, #2D3039, #24262E);
+      --key-border: rgba(255, 255, 255, 0.12);
+      --screw: #3E414C;
+
+      --shadow-card: 0 2px 10px rgba(0,0,0,0.28);
+      --shadow-deck: 0 4px 12px rgba(0,0,0,0.4), 0 20px 48px rgba(0,0,0,0.5);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 13.5px;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    button { font-family: inherit; color: inherit; cursor: pointer; }
+    input, select { font-family: inherit; color: inherit; user-select: text; }
+
+    /* =========================================================================
+       App Shell
+       ========================================================================= */
+    .app {
+      display: grid;
+      grid-template-columns: 242px minmax(0, 1fr);
+      height: 100vh; width: 100vw;
+    }
+
+    /* Sidebar (1:1 macOS NavigationSplitView sidebar) */
+    .sidebar {
+      background: var(--side);
+      border-right: 0.5px solid var(--line);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .side-head {
+      padding: 12px 12px 6px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .search-wrap { position: relative; }
+    .search-wrap svg {
+      position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+      width: 13px; height: 13px; color: var(--ink-3); pointer-events: none;
+    }
+    .search-in {
+      width: 100%; height: 30px; padding: 0 10px 0 28px;
+      border-radius: 8px; border: 1px solid transparent;
+      background: var(--surface-3); color: var(--ink); font-size: 12.5px; outline: none;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .search-in:focus { background: var(--surface); border-color: var(--accent); }
+
+    .side-scroll { flex: 1; overflow-y: auto; padding: 8px 8px 16px; }
+    .side-scroll::-webkit-scrollbar { width: 5px; }
+    .side-scroll::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 99px; }
+    .side-group {
+      font-size: 11px; font-weight: 600; color: var(--ink-3);
+      padding: 12px 10px 5px; display: flex; justify-content: space-between; letter-spacing: 0.02em;
+    }
+    .nav-btn {
+      width: 100%; border: none; background: transparent;
+      color: var(--ink-2); font-size: 13px; font-weight: 500;
+      padding: 7px 10px; border-radius: 9px; margin-bottom: 2px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      transition: background-color 120ms var(--ease), color 120ms var(--ease);
+    }
+    .nav-btn:hover { background: var(--line); color: var(--ink); }
+    .nav-btn.active {
+      background: var(--accent); color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 122, 255, 0.25);
+    }
+    .nav-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+    .nav-left span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nav-ico { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.78; }
+    .nav-btn.active .nav-ico { opacity: 1; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: var(--ink-3); opacity: 0.45; }
+    .status-dot.mid { background: var(--accent); opacity: 1; }
+    .status-dot.full { background: var(--ok); opacity: 1; }
+    .nav-btn.active .status-dot { background: #FFFFFF; opacity: 0.9; }
+    .nav-badge { font-family: var(--mono); font-size: 11px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+
+    .side-foot {
+      padding: 10px 10px 12px; border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+    .side-act {
+      height: 32px; border-radius: 8px; border: 1px solid var(--line-2);
+      background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      transition: border-color 130ms var(--ease), color 130ms var(--ease), transform 100ms var(--ease);
+    }
+    .side-act:hover { border-color: var(--accent); color: var(--accent); }
+    .side-act:active { transform: scale(0.97); }
+
+    /* Main Column (seamless macOS toolbar blending with canvas) */
+    .main { display: flex; flex-direction: column; overflow: hidden; }
+    .topbar {
+      height: 46px; flex-shrink: 0; padding: 0 22px;
+      background: transparent;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .tb-left { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .tb-title { font-size: 14px; font-weight: 600; color: var(--ink-2); letter-spacing: -0.01em; }
+    .tb-sub { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .tb-right { display: flex; align-items: center; gap: 6px; }
+    .tb-btn {
+      height: 29px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+      font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      transition: all 130ms var(--ease);
+    }
+    .tb-btn:hover { color: var(--ink); border-color: var(--line-2); }
+    .tb-btn:active { transform: scale(0.96); }
+    .tb-btn.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .tb-btn svg { width: 13.5px; height: 13.5px; }
+    .tb-round { width: 29px; padding: 0; justify-content: center; border-radius: 999px; }
+
+    .scroll-area { flex: 1; overflow-y: auto; padding: 6px 26px 40px; }
+    .container { max-width: 820px; margin: 0 auto; }
+
+    .transport-sep {
+      width: 1px; height: 22px; background: var(--line-2); margin: 0 2px;
+    }
+
+    /* Welcome Lobby Grid (1:1 macOS WelcomeView) */
+    .lobby-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+      gap: 12px; margin-bottom: 22px;
+    }
+    .lobby-card {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 14px; padding: 15px 16px; text-align: left;
+      box-shadow: var(--shadow-card);
+      transition: border-color 140ms var(--ease), transform 120ms var(--ease);
+    }
+    .lobby-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .lobby-card:active { transform: scale(0.98); }
+    .lc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .lc-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .lc-meta { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .lc-bar { height: 3px; border-radius: 99px; background: var(--surface-3); overflow: hidden; margin-top: 8px; }
+    .lc-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+    /* =========================================================================
+       Cassette Deck MK IV (1:1 macOS Random 4.6 Hardware Craft)
+       ========================================================================= */
+    .deck-shell {
+      position: relative;
+      background: linear-gradient(180deg, var(--deck-top), var(--deck-bot));
+      border: 1px solid var(--deck-border);
+      border-radius: 22px;
+      padding: 14px 18px 16px;
+      box-shadow: var(--shadow-deck), inset 0 1px 0 rgba(255,255,255,0.65);
+      margin-bottom: 16px;
+    }
+    html[data-theme="dark"] .deck-shell {
+      box-shadow: var(--shadow-deck), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .screw {
+      position: absolute; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--screw); box-shadow: inset 0 1px 1px rgba(0,0,0,0.3);
+    }
+    .screw::after {
+      content: ""; position: absolute; left: 1.5px; right: 1.5px; top: 3.5px;
+      height: 1px; background: rgba(0,0,0,0.35); transform: rotate(-30deg);
+    }
+    .s1 { top: 10px; left: 10px; } .s2 { top: 10px; right: 10px; }
+    .s3 { bottom: 10px; left: 10px; } .s4 { bottom: 10px; right: 10px; }
+
+    .deck-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px 11px;
+    }
+    .deck-brand {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+      color: var(--ink-3); letter-spacing: 0.08em;
+    }
+    .deck-led { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+    .deck-led.busy { background: var(--accent); }
+    .deck-meters { display: flex; align-items: center; gap: 10px; }
+    .vu-mini {
+      display: flex; gap: 2.5px; align-items: center; height: 14px;
+      padding: 2px 5px; border-radius: 4px; background: rgba(0,0,0,0.06);
+    }
+    html[data-theme="dark"] .vu-mini { background: rgba(0,0,0,0.38); }
+    .vu-mini i {
+      width: 4px; height: 10px; border-radius: 1.5px;
+      background: rgba(128,132,144,0.28); transition: background-color 55ms linear;
+    }
+    .vu-mini i.lit { background: var(--ok); }
+    .vu-mini i.lit.mid { background: #F59E0B; }
+    .vu-mini i.lit.hi { background: #EF4444; }
+    .odo-pill {
+      background: #14161B; color: #FFFFFF; border-radius: 6px;
+      padding: 3px 9px; font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+      font-variant-numeric: tabular-nums; letter-spacing: 0.04em;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.6);
+    }
+    .odo-pill em { font-style: normal; color: #4DA3FF; }
+
+    /* Inner Cassette Well */
+    .cassette-well {
+      position: relative;
+      background: var(--deck-inset);
+      border-radius: 15px;
+      padding: 10px 10px 10px;
+      box-shadow: inset 0 3px 12px rgba(0,0,0,0.5);
+      overflow: hidden;
+      transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+    }
+    .cassette-well.swapping { opacity: 0.32; transform: translateY(8px) scale(0.985); }
+    .confetti-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 6;
+    }
+
+    .cassette-body {
+      background: var(--cassette-shell);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 11px;
+      padding: 8px 10px 10px;
+    }
+    .tape-label {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--sticker-bg); color: var(--sticker-ink);
+      border-radius: 7px 7px 2px 2px;
+      padding: 6px 12px;
+      border-bottom: 2.5px solid var(--accent);
+      margin-bottom: 8px;
+    }
+    .label-left { display: flex; align-items: center; gap: 8px; }
+    .side-pill {
+      background: var(--accent); color: #FFFFFF;
+      font-family: var(--mono); font-size: 10px; font-weight: 800;
+      padding: 2px 6px; border-radius: 4px; letter-spacing: 0.05em;
+    }
+    .label-cls { font-size: 13.5px; font-weight: 700; }
+    .label-tag {
+      font-size: 11px; font-weight: 600; color: var(--accent);
+      background: var(--accent-soft); padding: 2px 8px; border-radius: 99px;
+    }
+    .label-cap { font-family: var(--mono); font-size: 11px; font-weight: 700; opacity: 0.55; }
+
+    /* Wide Acrylic Tape Window */
+    .tape-window {
+      position: relative;
+      background: linear-gradient(180deg, var(--window-bg), var(--window-bg-2));
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 10px;
+      padding: 18px 24px 16px;
+      min-height: 176px;
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) 92px;
+      align-items: center; gap: 18px;
+      overflow: hidden;
+    }
+    .tape-window::before {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(122deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0.01) 34%, transparent 36%);
+      pointer-events: none;
+    }
+    .reel-svg { width: 88px; height: 88px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }
+    .readout {
+      text-align: center; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; min-height: 116px;
+      position: relative; z-index: 2;
+    }
+    .ro-line { display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; }
+    .ro-main {
+      font-family: var(--display); font-size: calc(72px * var(--stage-scale, 1)); font-weight: 800; line-height: 1;
+      color: #FFFFFF; letter-spacing: -0.035em; font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 16px rgba(0,0,0,0.45);
+      transition: transform 170ms var(--ease);
+    }
+    .ro-main.name { font-size: calc(46px * var(--stage-scale, 1)); letter-spacing: 0.03em; }
+    .ro-main.pop { transform: scale(1.07); }
+    .ro-unit { font-size: 20px; font-weight: 700; color: #3B9EFF; }
+    .ro-sub {
+      margin-top: 8px; font-size: 20px; font-weight: 700; color: #3B9EFF;
+      letter-spacing: 0.04em;
+    }
+    .ro-multi {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px;
+    }
+    .ro-m-nums {
+      font-family: var(--display); font-size: 36px; font-weight: 800; color: #FFFFFF;
+      letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
+    }
+    .ro-m-names {
+      margin-top: 6px; font-size: 16px; font-weight: 600; color: #3B9EFF;
+    }
+
+    /* Bottom Tape Sprocket Bar */
+    .tape-foot {
+      margin-top: 8px; padding: 6px 14px;
+      background: rgba(0,0,0,0.34); border-radius: 7px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--mono); font-size: 10.5px; color: rgba(255,255,255,0.48);
+      letter-spacing: 0.08em;
+    }
+    .hole-pair { display: inline-flex; align-items: center; gap: 8px; }
+    .h-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(0,0,0,0.75); box-shadow: inset 0 1px 1px rgba(255,255,255,0.12); }
+    .h-slot { width: 16px; height: 7px; border-radius: 4px; background: rgba(0,0,0,0.75); box-shadow: inset 0 1px 1px rgba(255,255,255,0.12); }
+
+    /* Thin Progress + Announcement Strip */
+    .deck-progress {
+      height: 3.5px; background: rgba(22,23,26,0.10); border-radius: 99px;
+      margin: 12px 6px 8px; overflow: hidden;
+    }
+    html[data-theme="dark"] .deck-progress { background: rgba(255,255,255,0.10); }
+    .deck-progress-fill {
+      height: 100%; background: var(--accent); border-radius: 99px;
+      transition: width 320ms var(--ease);
+    }
+    .announce-line {
+      text-align: center; font-size: 12.5px; font-weight: 500; color: var(--ink-2);
+      min-height: 18px;
+    }
+
+    /* Centered Physical Transport Keys (1:1 Mac 4.1) */
+    .transport-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 10px; margin-bottom: 16px;
+    }
+    .key-play {
+      min-width: 148px; height: 42px; padding: 0 24px;
+      border-radius: 10px; border: none;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent) 55%, var(--accent-dark));
+      color: #FFFFFF; font-size: 14.5px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 4px 14px rgba(0, 122, 255, 0.34), inset 0 1px 0 rgba(255,255,255,0.32);
+      transition: filter 130ms var(--ease), transform 100ms var(--ease);
+    }
+    .key-play:hover { filter: brightness(1.06); }
+    .key-play:active { transform: scale(0.96); }
+    .key-play:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .key-sec {
+      height: 40px; padding: 0 15px; border-radius: 9px;
+      border: 1px solid var(--key-border);
+      background: var(--key-bg); color: var(--ink);
+      font-size: 13px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.5);
+      transition: filter 130ms var(--ease), transform 100ms var(--ease);
+    }
+    html[data-theme="dark"] .key-sec { box-shadow: 0 2px 6px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.07); }
+    .key-sec:hover { filter: brightness(0.98); }
+    .key-sec:active { transform: scale(0.96); }
+    .key-sec:disabled { opacity: 0.38; cursor: not-allowed; }
+    .key-sec svg { width: 13px; height: 13px; }
+
+    /* =========================================================================
+       Unified 4.1 Cards, OptionGrid & ChoicePills
+       ========================================================================= */
+    .panel {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 16px; padding: 16px 18px; margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; font-size: 12.5px; font-weight: 600; color: var(--ink-2);
+    }
+    .head-dot {
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .head-dot i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .head-dot.ok i { background: var(--ok); }
+
+    .opt-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 10px 18px;
+    }
+    .opt-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 34px;
+    }
+    .opt-lbl { font-size: 13px; font-weight: 500; color: var(--ink); }
+
+    /* Stepper */
+    .stepper {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600;
+    }
+    .step-btn {
+      width: 24px; height: 24px; border-radius: 999px;
+      border: 1px solid var(--line-2); background: var(--surface-2);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; line-height: 1;
+      transition: all 120ms var(--ease);
+    }
+    .step-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .step-btn:active { transform: scale(0.92); }
+
+    /* Segmented & ChoicePills */
+    .seg {
+      display: inline-flex; background: var(--surface-3); padding: 2.5px;
+      border-radius: 999px; gap: 2px;
+    }
+    .seg button {
+      border: none; background: transparent; color: var(--ink-2);
+      font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px;
+      transition: all 130ms var(--ease);
+    }
+    .seg button.on { background: var(--accent); color: #FFFFFF; box-shadow: 0 1px 4px rgba(0,122,255,0.28); }
+
+    .choice-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .c-pill {
+      border: none; background: var(--surface-3); color: var(--ink-2);
+      padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      transition: all 130ms var(--ease);
+    }
+    .c-pill:hover { color: var(--ink); }
+    .c-pill.on { background: var(--accent); color: #FFFFFF; box-shadow: 0 2px 8px rgba(0,122,255,0.26); }
+
+    /* Native-like Switch */
+    .sw {
+      width: 38px; height: 22px; border-radius: 999px; border: none;
+      background: var(--surface-3); position: relative; transition: background-color 160ms var(--ease);
+    }
+    .sw::after {
+      content: ""; position: absolute; top: 2px; left: 2px;
+      width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.24); transition: transform 160ms var(--ease);
+    }
+    .sw.on { background: var(--accent); }
+    .sw.on::after { transform: translateX(16px); }
+
+    .num-in {
+      width: 68px; height: 30px; border-radius: 8px; border: 1px solid var(--line-2);
+      background: var(--surface-2); text-align: center; font-size: 13px; font-weight: 600;
+      font-variant-numeric: tabular-nums; outline: none;
+    }
+    .num-in:focus { border-color: var(--accent); }
+
+    /* Records & Least-Picked Grid */
+    .name-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+      gap: 6px;
+    }
+    .name-item {
+      border: 1px solid transparent; background: transparent; color: var(--ink);
+      padding: 6px 8px; border-radius: 8px; font-size: 13px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-variant-numeric: tabular-nums;
+      transition: all 120ms var(--ease);
+    }
+    .name-item:hover { background: var(--surface-2); border-color: var(--accent); }
+    .n-no { font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-right: 5px; }
+    .n-zero {
+      font-size: 10.5px; font-weight: 700; color: var(--accent);
+      background: var(--accent-soft); padding: 2px 6px; border-radius: 99px;
+    }
+
+    /* =========================================================================
+       Rich Tool Stages (3D Ceramic Dice, Metallic Coin, Real Cards, Ring Timer)
+       ========================================================================= */
+    .tool-stage {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 20px; min-height: 256px; padding: 30px 24px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; margin-bottom: 16px; box-shadow: var(--shadow-card);
+      position: relative; overflow: hidden;
+    }
+    .stage-big {
+      font-family: var(--display); font-size: 72px; font-weight: 800;
+      letter-spacing: -0.035em; font-variant-numeric: tabular-nums;
+    }
+
+    /* 3D Ceramic D6 Dice */
+    .dice-wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+    .die-3d {
+      width: 78px; height: 78px; border-radius: 18px;
+      background: linear-gradient(155deg, #FFFFFF 0%, #EFEFF4 100%);
+      border: 1px solid rgba(0,0,0,0.08);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.12), inset 0 2px 0 #FFFFFF, inset 0 -3px 6px rgba(0,0,0,0.06);
+      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+      padding: 13px; gap: 4px; align-items: center; justify-items: center;
+      transition: transform 280ms var(--ease);
+    }
+    .die-3d.spin { transform: rotate(18deg) scale(1.06); }
+    .pip {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: #1C1D22; box-shadow: inset 0 1.5px 2px rgba(0,0,0,0.55);
+    }
+    .pip.red { background: #E02020; }
+    .die-poly {
+      width: 78px; height: 78px; border-radius: 20px;
+      background: linear-gradient(155deg, #FFFFFF, #ECEEF3);
+      border: 1px solid rgba(0,0,0,0.09);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.12);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #16171A;
+    }
+    .die-poly b { font-size: 30px; font-weight: 800; line-height: 1; }
+    .die-poly span { font-size: 10px; font-family: var(--mono); color: #8A8C96; margin-top: 2px; }
+
+    /* Metallic Coin */
+    .coin-3d {
+      width: 136px; height: 136px; border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #FFF7D6 0%, #F4C44E 48%, #C98B1B 100%);
+      border: 4px solid #E5AE32;
+      box-shadow: 0 14px 32px rgba(201, 139, 27, 0.34), inset 0 0 0 5px rgba(255,255,255,0.35);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #5C3A00; font-weight: 900; font-size: 38px;
+      transition: transform 420ms var(--ease);
+    }
+    .coin-3d.tails {
+      background: radial-gradient(circle at 32% 28%, #F4F6FA 0%, #C6CCD8 52%, #8C94A6 100%);
+      border-color: #B6BDCB; color: #2D313B;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.22), inset 0 0 0 5px rgba(255,255,255,0.45);
+    }
+    .coin-3d.flip { transform: scaleY(0.12) translateY(-18px); }
+
+    /* Playing Cards */
+    .pcard {
+      width: 86px; height: 122px; border-radius: 13px;
+      background: linear-gradient(180deg, #FFFFFF, #F8F8FA);
+      border: 1px solid rgba(0,0,0,0.12);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.10);
+      position: relative; color: #16171A;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 34px; font-weight: 800;
+    }
+    .pcard.red { color: #D70015; }
+    .pcard .tl { position: absolute; top: 7px; left: 9px; font-size: 13px; font-weight: 800; line-height: 1.05; text-align: center; }
+    .pcard .br { position: absolute; bottom: 7px; right: 9px; font-size: 13px; font-weight: 800; line-height: 1.05; transform: rotate(180deg); text-align: center; }
+
+    /* Ring Timer */
+    .ring-wrap { position: relative; width: 204px; height: 204px; display: flex; align-items: center; justify-content: center; }
+    .ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-time { font-family: var(--display); font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+    /* Group Grid */
+    .group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; width: 100%; text-align: left; }
+    .g-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .g-card h4 { font-size: 12.5px; color: var(--accent); margin-bottom: 6px; }
+    .g-card p { font-size: 13.5px; line-height: 1.68; }
+
+    /* History */
+    .hist-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px;
+    }
+    .hist-row:last-child { border-bottom: none; }
+    .hist-tag {
+      display: inline-block; font-size: 11px; font-weight: 700; color: var(--accent);
+      background: var(--accent-soft); padding: 2px 7px; border-radius: 6px; margin-right: 8px;
+    }
+    .hist-ts { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); flex-shrink: 0; }
+
+    /* Drag & Toast */
+    .drop-mask {
+      position: fixed; inset: 0; z-index: 90; display: none;
+      align-items: center; justify-content: center;
+      background: rgba(0,122,255,0.14); backdrop-filter: blur(8px);
+      border: 3px dashed var(--accent); pointer-events: none;
+    }
+    .drop-mask.show { display: flex; }
+    .drop-card {
+      background: var(--surface); border: 1px solid var(--accent);
+      border-radius: 18px; padding: 28px 42px; font-size: 18px; font-weight: 700; color: var(--accent);
+      box-shadow: 0 20px 56px rgba(0,0,0,0.22);
+    }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(14px);
+      background: #16171C; color: #FFFFFF; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none; z-index: 95;
+      transition: all 200ms var(--ease); box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .menu-btn {
+      display: none;
+      width: 34px; height: 34px; padding: 0; border-radius: 9px;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+      align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .menu-btn svg { width: 17px; height: 17px; }
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 45;
+      background: rgba(0, 0, 0, 0.42); backdrop-filter: blur(4px);
+      opacity: 0; pointer-events: none; transition: opacity 200ms var(--ease);
+    }
+    .drawer-backdrop.show { opacity: 1; pointer-events: auto; }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .menu-btn { display: inline-flex; }
+      .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; width: 272px; max-width: 82vw;
+        z-index: 50; transform: translateX(-104%);
+        transition: transform 240ms var(--ease);
+        box-shadow: 0 12px 44px rgba(0,0,0,0.28);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .topbar { padding: 0 14px; gap: 8px; }
+      .tb-sub { display: none; }
+      .scroll-area { padding: 16px 14px calc(28px + env(safe-area-inset-bottom, 0px)); }
+    }
+    @media (max-width: 580px) {
+      .tb-btn span { display: none; }
+      .tb-btn { padding: 0 9px; }
+      #soundBtn, #speechBtn { padding: 0 9px; font-size: 11.5px; }
+      #stageBtn { display: none; }
+      .deck-shell { padding: 12px 12px 14px; border-radius: 18px; }
+      .deck-head { padding: 0 6px 8px; }
+      .vu-mini { display: none; }
+      .label-tag { display: none; }
+      .tape-window { grid-template-columns: 54px minmax(0,1fr) 54px; padding: 14px 10px; gap: 8px; min-height: 144px; }
+      .reel-svg { width: 52px; height: 52px; }
+      .ro-main { font-size: 48px; }
+      .ro-main.name { font-size: 32px; }
+      .ro-unit { font-size: 15px; }
+      .ro-sub { font-size: 17px; }
+      .ro-m-nums { font-size: 26px; }
+      .tape-foot { padding: 5px 10px; font-size: 9.5px; }
+      .transport-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .key-play { grid-column: 1 / -1; width: 100%; height: 48px; font-size: 16px; }
+      .key-sec { width: 100%; justify-content: center; height: 42px; padding: 0 8px; font-size: 12.5px; }
+      .opt-grid { grid-template-columns: 1fr; }
+      .panel { padding: 14px 14px; }
+      .name-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stage-big { font-size: 52px; }
+    }
+
+    /* Settings CardGroup (1:1 macOS SettingsView.swift) */
+    .set-sec {
+      font-size: 12px; font-weight: 700; color: var(--ink-2);
+      padding: 6px 4px 8px; letter-spacing: 0.02em;
+    }
+    .card-group {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 14px; overflow: hidden; margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+    }
+    .cg-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 16px; min-height: 48px;
+      border-bottom: 0.5px solid var(--line);
+    }
+    .cg-row:last-child { border-bottom: none; }
+    .cg-text { min-width: 0; }
+    .cg-title { font-size: 13.5px; font-weight: 500; color: var(--ink); line-height: 1.3; }
+    .cg-hint { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; line-height: 1.4; }
+    .cg-ctrl { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .cg-val {
+      font-family: var(--mono); font-size: 11.5px; color: var(--ink-2);
+      min-width: 44px; text-align: right; font-variant-numeric: tabular-nums;
+    }
+    .cg-slider { width: 132px; accent-color: var(--accent); cursor: pointer; }
+    .cg-sel {
+      height: 29px; max-width: 196px; padding: 0 8px; border-radius: 7px;
+      border: 1px solid var(--line-2); background: var(--surface-2);
+      color: var(--ink); font-size: 12px; font-weight: 500; outline: none;
+    }
+    .cg-btn {
+      height: 28px; padding: 0 11px; border-radius: 7px;
+      border: 1px solid var(--line-2); background: var(--surface-2);
+      color: var(--ink); font-size: 12px; font-weight: 500;
+      transition: all 120ms var(--ease);
+    }
+    .cg-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .cg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .cg-btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
+    .cg-btn.danger:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); border-color: var(--danger); }
+
+    /* Roster Edit Modal */
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 80; display: none;
+      align-items: center; justify-content: center; padding: 20px;
+      background: rgba(0,0,0,0.45); backdrop-filter: blur(6px);
+    }
+    .modal-mask.show { display: flex; }
+    .modal-box {
+      width: min(500px, 94vw); background: var(--surface);
+      border: 1px solid var(--line-2); border-radius: 18px;
+      padding: 20px 22px; box-shadow: 0 24px 64px rgba(0,0,0,0.32);
+    }
+    .modal-box h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .modal-box p { font-size: 12px; color: var(--ink-3); margin-bottom: 12px; }
+    .modal-ta {
+      width: 100%; height: 260px; padding: 12px; border-radius: 10px;
+      border: 1px solid var(--line-2); background: var(--surface-2);
+      color: var(--ink); font-family: var(--mono); font-size: 13px; line-height: 1.65;
+      resize: vertical; outline: none; user-select: text;
+    }
+    .modal-ta:focus { border-color: var(--accent); }
+    .modal-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; }
+    .modal-foot-r { display: flex; gap: 8px; }
+    .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .modal-field label { display: block; font-size: 11.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 4px; }
+    .modal-in, .txt-in {
+      width: 100%; height: 32px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--line-2); background: var(--surface-2);
+      color: var(--ink); font-size: 13px; outline: none; user-select: text;
+    }
+    .modal-in:focus, .txt-in:focus { border-color: var(--accent); }
+    .cat-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+    .cat-chip {
+      height: 24px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--line-2);
+      background: var(--surface-2); color: var(--ink-2); font-size: 11.5px; cursor: pointer;
+    }
+    .cat-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .side-cat {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 8px; margin-top: 4px; border: none; background: transparent;
+      border-radius: 8px; color: var(--ink-2); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .side-cat:hover { background: var(--surface-3); color: var(--ink); }
+    .side-cat-l { display: flex; align-items: center; gap: 5px; }
+    .side-cat-chev { width: 12px; height: 12px; transition: transform 160ms ease; opacity: 0.65; }
+    .side-cat.open .side-cat-chev { transform: rotate(90deg); }
+    .nav-btn.indented { padding-left: 22px; }
+    .ctx-menu {
+      position: fixed; z-index: 95; min-width: 176px; padding: 5px;
+      background: var(--surface); border: 1px solid var(--line-2); border-radius: 11px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.22); display: none; flex-direction: column; gap: 2px;
+    }
+    .ctx-menu.show { display: flex; }
+    .ctx-item {
+      width: 100%; text-align: left; border: none; background: transparent; color: var(--ink);
+      font-size: 12.5px; font-weight: 500; padding: 7px 10px; border-radius: 7px; cursor: pointer;
+    }
+    .ctx-item:hover { background: var(--accent); color: #fff; }
+    .ctx-item.danger { color: var(--danger); }
+    .ctx-item.danger:hover { background: var(--danger); color: #fff; }
+    .ctx-sep { height: 1px; background: var(--line); margin: 3px 6px; }
+    .ctx-lbl { font-size: 11px; color: var(--ink-3); padding: 4px 10px 2px; font-weight: 600; }
+    .accent-dots { display: flex; align-items: center; gap: 8px; }
+    .accent-dot {
+      width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent;
+      cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+    .accent-dot:hover { transform: scale(1.1); }
+    .accent-dot.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+    .cat-tag {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 11px; font-weight: 600; margin-right: 6px;
+    }
+
+    /* Mini Floating Capsule Mode (1:1 macOS 4.1) */
+    .mini-shell { display: none; }
+    body.mini-mode { background: var(--surface); overflow: hidden; }
+    body.mini-mode .app, body.mini-mode .drop-mask, body.mini-mode .drawer-backdrop { display: none !important; }
+    body.mini-mode .mini-shell {
+      display: flex; align-items: center; gap: 8px;
+      width: 100vw; height: 100vh; padding: 0 8px 0 10px;
+      background: var(--surface); color: var(--ink);
+      border: 1px solid var(--line-2); border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.16);
+      user-select: none; -webkit-app-region: drag;
+    }
+    body.mini-mode.mini-web { background: var(--bg); }
+    body.mini-mode.mini-web .mini-shell {
+      position: fixed; top: 18px; right: 18px; z-index: 99;
+      width: 348px; height: 58px; border-radius: 999px;
+    }
+    .mini-shell.rolling { border-color: var(--accent); }
+    .mini-cls-wrap { position: relative; flex-shrink: 0; -webkit-app-region: no-drag; }
+    .mini-cls-sel {
+      appearance: none; -webkit-appearance: none;
+      height: 30px; padding: 0 10px 0 22px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface-3); color: var(--ink);
+      font-family: var(--mono); font-size: 12px; font-weight: 700;
+      max-width: 100px; outline: none; cursor: pointer;
+    }
+    .mini-cls-dot {
+      position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+      width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3);
+      pointer-events: none;
+    }
+    .mini-cls-dot.mid { background: var(--accent); }
+    .mini-cls-dot.full { background: var(--ok); }
+    .mini-res {
+      flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .mini-res-main {
+      font-family: var(--display); font-size: 17px; font-weight: 800;
+      color: var(--accent); font-variant-numeric: tabular-nums;
+    }
+    .mini-res-name {
+      font-size: 15.5px; font-weight: 700; color: var(--ink);
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .mini-res-idle { display: flex; flex-direction: column; line-height: 1.2; }
+    .mini-res-idle b { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .mini-res-idle span { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+    .mini-acts { display: flex; align-items: center; gap: 5px; flex-shrink: 0; -webkit-app-region: no-drag; }
+    .mini-play {
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent) 55%, var(--accent-dark));
+      color: #FFFFFF; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 10px rgba(0,122,255,0.34);
+      transition: transform 120ms var(--ease), filter 120ms var(--ease);
+    }
+    .mini-play:hover { filter: brightness(1.07); }
+    .mini-play:active { transform: scale(0.93); }
+    .mini-play:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mini-ico {
+      width: 28px; height: 28px; border-radius: 50%; border: none;
+      background: var(--surface-3); color: var(--ink-2);
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background-color 120ms var(--ease), color 120ms var(--ease);
+    }
+    .mini-ico:hover { background: var(--accent-soft); color: var(--accent); }
+    .mini-ico svg { width: 13px; height: 13px; }
+  
+    ::selection { background: rgba(0, 113, 227, 0.22); color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .topbar, .head-bar { backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
+  </style>
+</head>
+<body>
+  <div class="drop-mask" id="dropMask"><div class="drop-card">松手导入 .randomroster 班级花名册</div></div>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <div class="modal-mask" id="rosterModal">
+    <div class="modal-box">
+      <h3 id="modalTitle">编辑班级名单</h3>
+      <p>每行一名学生（支持「学号 姓名」或纯姓名，空行自动忽略）</p>
+      <div class="modal-grid">
+        <div class="modal-field">
+          <label for="modalNameIn">班级名称</label>
+          <input class="modal-in" id="modalNameIn" type="text" placeholder="如：初一 3 班 / 合唱社团" />
+        </div>
+        <div class="modal-field">
+          <label for="modalGroupIn">所属分类（留空自动归类）</label>
+          <input class="modal-in" id="modalGroupIn" type="text" placeholder="如：初一年级 / 高一 / 社团" />
+        </div>
+      </div>
+      <div class="cat-chips" id="modalCatChips"></div>
+      <textarea class="modal-ta" id="modalTa"></textarea>
+      <div class="modal-foot">
+        <button class="cg-btn danger" id="modalDelete" type="button" style="display:none">删除此班级</button>
+        <div class="modal-foot-r">
+          <button class="cg-btn" id="modalCancel" type="button">取消</button>
+          <button class="cg-btn" id="modalSave" type="button" style="background:var(--accent);color:#fff;border-color:var(--accent)">保存修改</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ctx-menu" id="ctxMenu"></div>
+  <div class="toast" id="toast"></div>
+  <input type="file" id="fileIn" accept=".randomroster,.json,application/json" style="display:none" />
+
+  <div class="mini-shell" id="miniShell" data-tauri-drag-region>
+    <div class="mini-cls-wrap">
+      <i class="mini-cls-dot" id="miniDot"></i>
+      <select class="mini-cls-sel" id="miniClsSel" title="切换班级"></select>
+    </div>
+    <div class="mini-res" id="miniRes" data-tauri-drag-region></div>
+    <div class="mini-acts">
+      <button class="mini-ico" id="miniAbsentBtn" type="button" title="请假重抽" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+      <button class="mini-play" id="miniPickBtn" type="button" title="点击点名（Ctrl+Enter）"><span style="margin-left:1px">▶</span></button>
+      <button class="mini-ico" id="miniExpandBtn" type="button" title="展开主窗口（Ctrl+Shift+F）">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-head">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input class="search-in" id="searchIn" type="search" placeholder="搜索班级或工具" />
+        </div>
+      </div>
+      <div class="side-scroll" id="sideList"></div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="tb-left">
+          <button class="menu-btn" id="menuBtn" type="button" aria-label="打开菜单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <span class="tb-title" id="tbTitle">Random</span>
+          <span class="tb-sub" id="tbSub"></span>
+        </div>
+        <div class="tb-right">
+          <button class="tb-btn" id="importBtn" type="button" title="导入 .randomroster 班级名单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>导入名单</span>
+          </button>
+          <button class="tb-btn" id="miniBtn" type="button" title="收起为置顶紧凑胶囊悬浮球（Ctrl+Shift+F）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="3"/><rect x="12" y="12" width="7" height="5" rx="1.5" fill="currentColor"/></svg>
+            <span>Mini 悬浮球</span>
+          </button>
+          <button class="tb-btn" id="stageBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <span>投屏大屏</span>
+          </button>
+          <button class="tb-btn on" id="soundBtn" type="button">音效 开</button>
+          <button class="tb-btn" id="speechBtn" type="button">朗读 关</button>
+          <button class="tb-btn tb-round" id="themeBtn" type="button" aria-label="切换深浅色"></button>
+        </div>
+      </header>
+      <div class="scroll-area"><div class="container" id="pageRoot"></div></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORE_KEY = "random_web_v41_state";
+      const DEMO_ROSTER = {
+        schemaVersion: "3.0",
+        name: "虚构演示名单",
+        classes: [
+          {
+            id: "C101", title: "初一 1 班", group: "初一年级",
+            students: [
+              "林知夏","陈屿","苏念","周明远","许嘉禾","沈清扬","陆景行","顾星河",
+              "江晚舟","程安然","叶青岚","宋知行","唐予安","谢云舒","韩叙白","秦思源",
+              "傅明轩","姜南枝","温书瑶","纪闻声"
+            ].map((name, i) => ({ name, no: i + 1 }))
+          },
+          {
+            id: "C102", title: "初一 2 班", group: "初一年级",
+            students: [
+              "梁知意","方寸心","贺松月","白照影","柳溪亭","徐清和","杜若微","乔木森",
+              "陶然然","孟春晖","冯远山","董清欢","袁青青","卢星野","蒋竹溪","蔡书言"
+            ].map((name, i) => ({ name, no: i + 1 }))
+          }
+        ]
+      };
+
+      const ACCENTS = {
+        blue:    { name: "海蓝", hex: "#007AFF", dark: "#0A84FF", soft: "rgba(0,122,255,0.12)" },
+        amber:   { name: "琥珀", hex: "#E08200", dark: "#FF9F0A", soft: "rgba(255,159,10,0.14)" },
+        emerald: { name: "翡翠", hex: "#24A148", dark: "#30D158", soft: "rgba(48,209,88,0.14)" },
+        crimson: { name: "绯红", hex: "#E03131", dark: "#FF453A", soft: "rgba(255,69,58,0.14)" },
+        indigo:  { name: "靛紫", hex: "#5856D6", dark: "#7D7AFF", soft: "rgba(88,86,214,0.14)" },
+        slate:   { name: "石墨", hex: "#5E6573", dark: "#8E96A4", soft: "rgba(110,118,132,0.15)" }
+      };
+
+      const ICONS = {
+        welcome: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+        group: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+        grouppick: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="13" width="7" height="7" rx="2"/><path d="M17.5 13.5v6M14.5 16.5h6"/></svg>`,
+        seq: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>`,
+        timer: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>`,
+        number: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></svg>`,
+        dice: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>`,
+        coin: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>`,
+        card: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M12 9l2.5 3-2.5 3-2.5-3z" fill="currentColor"/></svg>`,
+        color: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="9.5" r="1.3" fill="currentColor"/><circle cx="14.5" cy="9.5" r="1.3" fill="currentColor"/><circle cx="9.5" cy="14.5" r="1.3" fill="currentColor"/></svg>`,
+        letter: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 16l3-8 3 8M10 14h4"/></svg>`,
+        rps: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V6a2 2 0 0 0-4 0v8a6 6 0 0 0 12 0v-3z"/></svg>`,
+        yesno: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>`,
+        history: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>`,
+        settings: `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
+      };
+
+      const TOOLS = [
+        { id: "group", name: "随机分组" },
+        { id: "grouppick", name: "小组抽签" },
+        { id: "seq", name: "随机顺序" },
+        { id: "timer", name: "课堂倒计时" },
+        { id: "number", name: "随机数字" },
+        { id: "dice", name: "骰子" },
+        { id: "coin", name: "硬币" },
+        { id: "card", name: "抽卡" },
+        { id: "color", name: "随机颜色" },
+        { id: "letter", name: "随机字母" },
+        { id: "rps", name: "剪刀石头布" },
+        { id: "yesno", name: "是或否" }
+      ];
+
+      function defaultState() {
+        return {
+          rosterName: "",
+          classes: [],
+          userClearedRoster: false,
+          collapsedGroups: {},
+          selected: "classroom",
+          activeClassId: "",
+          drawnByClass: {},
+          pickCountsByClass: {},
+          pickCount: 1,
+          primaryMode: "number",
+          fairMode: true,
+          noRepeat: true,
+          padZero: true,
+          soundOn: true,
+          soundVolume: 0.85,
+          speechOn: false,
+          speechRate: 0.96,
+          speechVoice: "",
+          appearance: "system",
+          accentColor: "blue",
+          stageScale: 1.0,
+          externalStageScale: 1.2,
+          pickSpeed: 1.0,
+          effectLevel: "full",
+          numMin: 1, numMax: 50, numCount: 1, numUnique: true, numNoRepeat: true, numDrawn: [],
+          diceCount: 3, diceFaces: 6,
+          coinStats: { h: 0, t: 0 }, coinHeads: "正", coinTails: "反",
+          cardCount: 3, cardJokers: false,
+          colorPalette: "all",
+          letterRange: "AZ", letterUpper: true,
+          rpsStats: { w: 0, l: 0, d: 0 },
+          yesNoStats: { y: 0, n: 0 }, yesLabel: "是", noLabel: "否",
+          groupMode: "groups", groupVal: 4, groupShowNo: true, seqShowNo: true,
+          groupPickTotal: 6, groupPickCount: 1, groupPickNoRepeat: true, groupPickDrawn: [],
+          timerAlertSound: true,
+          history: []
+        };
+      }
+
+      let state = defaultState();
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) state = Object.assign(defaultState(), JSON.parse(raw));
+      } catch {}
+      if (!state.classes.length && !state.userClearedRoster) {
+        state.rosterName = DEMO_ROSTER.name;
+        state.classes = JSON.parse(JSON.stringify(DEMO_ROSTER.classes));
+        state.activeClassId = DEMO_ROSTER.classes[0].id;
+        state.selected = `cls:${DEMO_ROSTER.classes[0].id}`;
+      }
+
+      function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} }
+
+      let rolling = false, reelAngle = 0, lastPickBatch = [], lastGroup = [], lastSeq = [];
+      let timerTotal = 180, timerLeft = 180, timerHandle = null, stageWin = null;
+      const bc = "BroadcastChannel" in window ? new BroadcastChannel("random-stage-v1") : null;
+
+      // .randomroster v2.0 parser (1:1 RosterFormat.swift)
+      function seatNo(raw) { if (raw < 100) return raw; const t = raw % 100; return t === 0 ? 100 : t; }
+      function parseRandomRoster(jsonText) {
+        let data;
+        try { data = JSON.parse(jsonText); } catch { throw new Error("文件不是合法的 JSON 格式"); }
+        if (!data || !Array.isArray(data.classes) || !data.classes.length) throw new Error("名单里至少要有一个班级");
+        const seenIds = new Set(), outClasses = [];
+        for (const c of data.classes) {
+          const id = String(c.id ?? "").trim();
+          if (!id) throw new Error("有班级的编号（id）为空");
+          if (seenIds.has(id)) throw new Error(`班级编号重复：${id}`);
+          seenIds.add(id);
+          if (!Array.isArray(c.students)) throw new Error(`班级 ${id} 缺少 students 数组`);
+          const activeEntries = [];
+          for (const s of c.students) {
+            let name, no = null, active = true;
+            if (typeof s === "string") name = s.trim();
+            else if (s && typeof s === "object") {
+              name = String(s.name ?? "").trim();
+              active = s.active === undefined || s.active === null ? true : Boolean(s.active);
+              if (s.no !== undefined && s.no !== null && String(s.no).trim() !== "") {
+                const parsed = Number(String(s.no).trim());
+                if (!Number.isInteger(parsed) || parsed < 1) throw new Error(`班级 ${id} 学号「${s.no}」不合法`);
+                no = parsed;
+              }
+            } else throw new Error(`班级 ${id} 包含非法学生项`);
+            if (!name) throw new Error(`班级 ${id} 里有空白姓名`);
+            if (active) activeEntries.push({ name, no });
+          }
+          if (!activeEntries.length) throw new Error(`班级 ${id} 没有在读学生`);
+          const hasAny = activeEntries.some((x) => x.no !== null);
+          let students;
+          if (!hasAny) {
+            students = activeEntries.map((x, i) => ({ no: i + 1, name: x.name }));
+          } else {
+            const seenSeat = new Set(), numbered = [], unnumbered = [];
+            for (const x of activeEntries) {
+              if (x.no !== null) {
+                const sn = seatNo(x.no);
+                if (seenSeat.has(sn)) throw new Error(`班级 ${id} 有重复的班内学号 ${sn}`);
+                seenSeat.add(sn);
+                numbered.push({ no: sn, raw: x.no, name: x.name });
+              } else unnumbered.push(x.name);
+            }
+            numbered.sort((a, b) => a.no - b.no || a.raw - b.raw);
+            let nextNo = (numbered.length ? numbered[numbered.length - 1].no : 0) + 1;
+            students = numbered.map(({ no, name }) => ({ no, name }));
+            for (const name of unnumbered) students.push({ no: nextNo++, name });
+          }
+          const grp = String(c.group ?? "").trim();
+          outClasses.push({ id, title: String(c.title ?? "").trim() || `${id} 班`, group: grp || undefined, students });
+        }
+        return { name: String(data.name ?? "已导入名单").trim() || "已导入名单", classes: outClasses };
+      }
+
+      // Audio & TTS
+      let ac = null;
+      function audio() {
+        if (!state.soundOn) return null;
+        if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); }
+        if (ac && ac.state === "suspended") ac.resume();
+        return ac;
+      }
+      function playTick(p) {
+        const ctx = audio(); if (!ctx) return;
+        const vol = Math.max(0.01, (state.soundVolume ?? 0.85) * 0.065);
+        const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "triangle"; o.frequency.setValueAtTime(520 + p * 240, t);
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.032);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.034);
+      }
+      function playChime() {
+        const ctx = audio(); if (!ctx) return;
+        const vol = Math.max(0.01, (state.soundVolume ?? 0.85) * 0.072);
+        const t = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((f, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "sine"; o.frequency.setValueAtTime(f, t + i * 0.052);
+          g.gain.setValueAtTime(vol, t + i * 0.052); g.gain.exponentialRampToValueAtTime(0.0008, t + i * 0.052 + 0.28);
+          o.connect(g); g.connect(ctx.destination); o.start(t + i * 0.052); o.stop(t + i * 0.052 + 0.30);
+        });
+      }
+      function getZhVoices() {
+        if (!("speechSynthesis" in window)) return [];
+        return (window.speechSynthesis.getVoices() || []).filter((v) => /zh|cmn|yue/i.test(v.lang));
+      }
+      function speak(names, force = false) {
+        if ((!state.speechOn && !force) || !("speechSynthesis" in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(names.join("、"));
+          u.lang = "zh-CN";
+          u.rate = state.speechRate ?? 0.96;
+          if (state.speechVoice) {
+            const match = getZhVoices().find((v) => v.voiceURI === state.speechVoice);
+            if (match) u.voice = match;
+          }
+          window.speechSynthesis.speak(u);
+        } catch {}
+      }
+
+      // 60fps Canvas Confetti inside Cassette Window
+      function burstConfetti(canvas) {
+        if (!canvas || state.effectLevel === "off") return;
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        const colors = ["#0A84FF", "#30D158", "#FFD60A", "#FF9F0A", "#FF375F", "#BF5AF2"];
+        const count = state.effectLevel === "light" ? 28 : 68;
+        const parts = Array.from({ length: count }, (_, i) => {
+          const left = i % 2 === 0;
+          const angle = left ? (-Math.PI / 3 - Math.random() * 0.65) : (-2 * Math.PI / 3 + Math.random() * 0.65);
+          const spd = 4.5 + Math.random() * 6.5;
+          return {
+            x: left ? 24 : w - 24, y: h - 14,
+            vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd - 2.2,
+            sz: 4 + Math.random() * 4.5, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.28,
+            col: colors[i % colors.length], life: 1
+          };
+        });
+        const t0 = performance.now();
+        function step(now) {
+          const dt = (now - t0) / 1450;
+          ctx.clearRect(0, 0, w, h);
+          for (const p of parts) {
+            p.x += p.vx; p.y += p.vy; p.vy += 0.21; p.vx *= 0.99; p.rot += p.vr;
+            p.life = Math.max(0, 1 - dt);
+            ctx.save(); ctx.globalAlpha = p.life; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.62);
+            ctx.restore();
+          }
+          if (dt < 1) requestAnimationFrame(step);
+          else ctx.clearRect(0, 0, w, h);
+        }
+        requestAnimationFrame(step);
+      }
+
+      const fmtNo = (n) => state.padZero ? String(n).padStart(2, "0") : String(n);
+      const getCls = () => state.classes.find((c) => c.id === state.activeClassId) || state.classes[0] || null;
+      const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+      const toastEl = document.getElementById("toast");
+      let toastT = null;
+      function toast(m) { toastEl.textContent = m; toastEl.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("show"), 2200); }
+
+      function logHist(kind, clsTitle, text) {
+        state.history.unshift({ ts: new Date().toLocaleString("zh-CN", { hour12: false }), kind, cls: clsTitle || "-", text });
+        if (state.history.length > 2000) state.history.length = 2000;
+        save();
+      }
+
+      function syncStage(cls, items, settled = false, status = "") {
+        if (!cls) return;
+        const drawn = (state.drawnByClass[cls.id] || []).length;
+        const acc = ACCENTS[state.accentColor] || ACCENTS.blue;
+        const payload = {
+          classTitle: cls.title,
+          progress: `${drawn} / ${cls.students.length}`,
+          primaryMode: state.primaryMode, settled, status,
+          externalScale: state.externalStageScale ?? 1.2,
+          accentColor: acc.dark,
+          items: items.map((s) => ({ no: s.no, noText: fmtNo(s.no), name: s.name }))
+        };
+        try { localStorage.setItem("random_stage_payload", JSON.stringify(payload)); } catch {}
+        if (bc) bc.postMessage(payload);
+        if (window.__TAURI__ && window.__TAURI__.core) {
+          window.__TAURI__.core.invoke("sync_stage", { payload }).catch(() => {});
+        }
+      }
+
+      async function openStage() {
+        if (window.__TAURI__ && window.__TAURI__.core) {
+          try {
+            const msg = await window.__TAURI__.core.invoke("open_external_stage");
+            toast(msg || "已打开外接舞台");
+            const cls = getCls(); if (cls) setTimeout(() => syncStage(cls, lastPickBatch, true), 350);
+            return;
+          } catch (e) { toast("打开副屏失败：" + e); return; }
+        }
+        stageWin = window.open("stage.html", "random_external_stage", "width=1024,height=680");
+        if (!stageWin) toast("浏览器拦截了弹窗，请允许弹出窗口");
+        else { toast("已打开大屏舞台，拖到教室副屏按 F11 全屏"); const cls = getCls(); if (cls) setTimeout(() => syncStage(cls, lastPickBatch, true), 380); }
+      }
+      if (bc) bc.onmessage = (e) => { if (e.data && e.data.type === "stage-ready") { const cls = getCls(); if (cls) syncStage(cls, lastPickBatch, true); } };
+
+      // =======================================================================
+      // Sidebar
+      // =======================================================================
+      const sideList = document.getElementById("sideList");
+      const searchIn = document.getElementById("searchIn");
+      const tbTitle = document.getElementById("tbTitle");
+      const tbSub = document.getElementById("tbSub");
+      const pageRoot = document.getElementById("pageRoot");
+
+      function inferGradeFromId(id) {
+        const m = String(id || "").match(/^(\d{2})/);
+        if (!m) return null;
+        const now = new Date();
+        const sy = (now.getMonth() + 1) >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+        const lv = sy - (2000 + parseInt(m[1], 10)) + 1;
+        return lv === 1 ? "初一年级" : lv === 2 ? "初二年级" : lv === 3 ? "初三年级" : null;
+      }
+      function resolveClassGroup(c) {
+        const g = String(c.group ?? "").trim();
+        if (g) return g;
+        return inferGradeFromId(c.id) || "其他班级";
+      }
+      function getClassGroups() {
+        const order = [], map = new Map();
+        for (const c of state.classes) {
+          const g = resolveClassGroup(c);
+          if (!map.has(g)) { order.push(g); map.set(g, []); }
+          map.get(g).push(c);
+        }
+        return order.map((title) => ({ title, classes: map.get(title) }));
+      }
+      function getExistingGroupTitles() {
+        return getClassGroups().map((g) => g.title).filter((t) => t !== "其他班级");
+      }
+      function deleteClassById(cid) {
+        const cls = state.classes.find((c) => c.id === cid);
+        if (!cls) return;
+        if (!confirm(`确定删除「${cls.title}」（共 ${cls.students.length} 人）吗？此操作不能撤销。`)) return;
+        state.classes = state.classes.filter((c) => c.id !== cid);
+        delete state.drawnByClass[cid];
+        delete state.pickCountsByClass[cid];
+        if (!state.classes.length) {
+          state.userClearedRoster = true;
+          state.activeClassId = "";
+          if (state.selected.startsWith("cls:")) state.selected = "welcome";
+        } else if (state.activeClassId === cid) {
+          state.activeClassId = state.classes[0].id;
+          if (state.selected === `cls:${cid}`) state.selected = `cls:${state.classes[0].id}`;
+        }
+        lastPickBatch = []; save(); renderAll(); toast(`已删除「${cls.title}」`);
+      }
+      function clearAllRosters() {
+        if (!state.classes.length) return;
+        if (!confirm(`确定清空全部 ${state.classes.length} 个班级名单吗？（建议先点「导出 .randomroster」备份）`)) return;
+        state.classes = [];
+        state.rosterName = "";
+        state.userClearedRoster = true;
+        state.activeClassId = "";
+        state.drawnByClass = {};
+        if (state.selected.startsWith("cls:")) state.selected = "welcome";
+        lastPickBatch = []; save(); renderAll(); toast("已清空全部班级名单");
+      }
+
+      const ctxMenu = document.getElementById("ctxMenu");
+      function hideCtxMenu() { ctxMenu.classList.remove("show"); }
+      document.addEventListener("click", hideCtxMenu);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideCtxMenu(); });
+      function showClassCtxMenu(e, cls) {
+        e.preventDefault();
+        const cats = getExistingGroupTitles();
+        const curG = resolveClassGroup(cls);
+        let html = `<div class="ctx-lbl">调整分类（当前：${curG}）</div>`;
+        for (const g of cats) {
+          html += `<button class="ctx-item" data-ctx-grp="${g}">${curG === g ? "✓ " : ""}${g}</button>`;
+        }
+        html += `<button class="ctx-item" data-ctx-grp="">设为自动 / 其他班级</button>`;
+        html += `<div class="ctx-sep"></div>`;
+        html += `<button class="ctx-item" data-ctx-act="edit">编辑班名、分类与名单…</button>`;
+        html += `<button class="ctx-item danger" data-ctx-act="del">删除此班级</button>`;
+        ctxMenu.innerHTML = html;
+        ctxMenu.style.left = Math.min(window.innerWidth - 196, e.clientX) + "px";
+        ctxMenu.style.top = Math.min(window.innerHeight - 240, e.clientY) + "px";
+        ctxMenu.classList.add("show");
+        ctxMenu.querySelectorAll("[data-ctx-grp]").forEach((btn) => {
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            cls.group = btn.dataset.ctxGrp || undefined;
+            save(); hideCtxMenu(); renderAll(); toast(`已将「${cls.title}」归入「${resolveClassGroup(cls)}」`);
+          };
+        });
+        const ed = ctxMenu.querySelector('[data-ctx-act="edit"]');
+        if (ed) ed.onclick = (ev) => { ev.stopPropagation(); hideCtxMenu(); openRosterEditor(cls); };
+        const dl = ctxMenu.querySelector('[data-ctx-act="del"]');
+        if (dl) dl.onclick = (ev) => { ev.stopPropagation(); hideCtxMenu(); deleteClassById(cls.id); };
+      }
+
+      function renderSidebar() {
+        const q = searchIn.value.trim().toLowerCase();
+        let html = `<button class="nav-btn ${state.selected === "welcome" ? "active" : ""}" data-nav="welcome">
+          <span class="nav-left">${ICONS.welcome}<span>选班大厅</span></span>
+        </button>`;
+        html += `<div class="side-group"><span>班级</span><span>${state.classes.length}</span></div>`;
+        const groups = getClassGroups();
+        const useCatHeaders = groups.length > 1 || (groups.length === 1 && groups[0].title !== "其他班级");
+        for (const grp of groups) {
+          const matched = grp.classes.filter((c) => !q || c.title.toLowerCase().includes(q) || c.id.toLowerCase().includes(q) || grp.title.toLowerCase().includes(q));
+          if (!matched.length) continue;
+          const isOpen = q ? true : !state.collapsedGroups[grp.title];
+          if (useCatHeaders) {
+            html += `<button class="side-cat ${isOpen ? "open" : ""}" data-cat="${grp.title}">
+              <span class="side-cat-l"><svg class="side-cat-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg><span>${grp.title}</span></span>
+              <span class="nav-badge">${matched.length}</span>
+            </button>`;
+          }
+          if (isOpen) {
+            for (const c of matched) {
+              const dc = (state.drawnByClass[c.id] || []).length, tot = c.students.length;
+              const dotCls = dc === 0 ? "" : (dc >= tot ? "full" : "mid");
+              const act = state.selected === `cls:${c.id}`;
+              html += `<button class="nav-btn ${useCatHeaders ? "indented" : ""} ${act ? "active" : ""}" data-nav="cls:${c.id}" data-cid="${c.id}">
+                <span class="nav-left"><i class="status-dot ${dotCls}"></i><span>${c.title}</span></span>
+                <span class="nav-badge">${dc}/${tot}</span>
+              </button>`;
+            }
+          }
+        }
+        html += `<div class="side-group"><span>课堂工具</span><span>${TOOLS.length}</span></div>`;
+        for (const t of TOOLS) {
+          if (q && !t.name.toLowerCase().includes(q)) continue;
+          const act = state.selected === `tool:${t.id}`;
+          html += `<button class="nav-btn ${act ? "active" : ""}" data-nav="tool:${t.id}">
+            <span class="nav-left">${ICONS[t.id]}<span>${t.name}</span></span>
+          </button>`;
+        }
+        html += `<div class="side-group"><span>记录与设置</span></div>`;
+        html += `<button class="nav-btn ${state.selected === "history" ? "active" : ""}" data-nav="history">
+          <span class="nav-left">${ICONS.history}<span>历史记录</span></span>
+          <span class="nav-badge">${state.history.length}</span>
+        </button>`;
+        html += `<button class="nav-btn ${state.selected === "settings" ? "active" : ""}" data-nav="settings">
+          <span class="nav-left">${ICONS.settings}<span>设置</span></span>
+          <span class="nav-badge">⌘,</span>
+        </button>`;
+
+        sideList.innerHTML = html;
+        sideList.querySelectorAll("[data-cat]").forEach((b) => {
+          b.onclick = () => {
+            const k = b.dataset.cat;
+            state.collapsedGroups[k] = !state.collapsedGroups[k];
+            save(); renderSidebar();
+          };
+        });
+        sideList.querySelectorAll(".nav-btn").forEach((b) => {
+          b.onclick = () => {
+            if (rolling) return;
+            const nav = b.dataset.nav;
+            state.selected = nav;
+            if (nav.startsWith("cls:")) {
+              const cid = nav.slice(4);
+              if (state.activeClassId !== cid) {
+                state.activeClassId = cid; lastPickBatch = []; lastGroup = []; lastSeq = [];
+              }
+            }
+            save(); closeDrawer(); renderAll();
+          };
+          if (b.dataset.cid) {
+            b.oncontextmenu = (e) => {
+              const cls = state.classes.find((x) => x.id === b.dataset.cid);
+              if (cls) showClassCtxMenu(e, cls);
+            };
+          }
+        });
+      }
+
+      const sidebarEl = document.getElementById("sidebar");
+      const drawerBackdrop = document.getElementById("drawerBackdrop");
+      function openDrawer() { sidebarEl.classList.add("open"); drawerBackdrop.classList.add("show"); }
+      function closeDrawer() { sidebarEl.classList.remove("open"); drawerBackdrop.classList.remove("show"); }
+      document.getElementById("menuBtn").onclick = () => sidebarEl.classList.contains("open") ? closeDrawer() : openDrawer();
+      drawerBackdrop.onclick = closeDrawer;
+
+      // =======================================================================
+      // Classroom Cassette Deck MK IV
+      // =======================================================================
+      function reelSVG(id, r) {
+        return `<svg class="reel-svg" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.08)" />
+          <circle cx="50" cy="50" r="${r}" fill="var(--tape-ring)" />
+          <circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,0.12)" />
+          <g id="${id}" transform="rotate(${reelAngle.toFixed(1)} 50 50)">
+            <circle cx="50" cy="50" r="19" fill="#E6E8EF" />
+            <path d="M50 31 A19 19 0 0 1 66.4 40.5 L50 50 Z" fill="#0A84FF" opacity="0.88" />
+            <path d="M50 69 A19 19 0 0 1 33.6 59.5 L50 50 Z" fill="#0A84FF" opacity="0.88" />
+            <circle cx="50" cy="50" r="8" fill="#14161B" />
+            <path d="M50 32v7M50 61v7M32 50h7M61 50h7M37.3 37.3l5 5M57.7 57.7l5 5M62.7 37.3l-5 5M42.3 57.7l-5 5" stroke="#14161B" stroke-width="2.5" stroke-linecap="round" />
+          </g>
+        </svg>`;
+      }
+
+      function renderClassroom(triggerConfetti = false) {
+        const cls = getCls();
+        if (!cls) return;
+        state.activeClassId = cls.id;
+        const drawnNos = state.drawnByClass[cls.id] || [];
+        const total = cls.students.length, dc = drawnNos.length, rem = total - dc;
+        const pct = Math.round((dc / Math.max(1, total)) * 100);
+        const counts = state.pickCountsByClass[cls.id] || {};
+
+        tbTitle.textContent = cls.title;
+        tbSub.textContent = `${state.rosterName} · 剩 ${rem} / ${total}`;
+
+        const lr = (21 + (1 - dc / Math.max(1, total)) * 22).toFixed(1);
+        const rr = (21 + (dc / Math.max(1, total)) * 22).toFixed(1);
+
+        let roHTML = `<div class="ro-main" style="opacity:0.32">--</div><div class="ro-sub" style="color:rgba(255,255,255,0.45);font-size:15px">按「点名」或 Ctrl+Enter 开始</div>`;
+        let announce = "按「点名」或 ⌘/Ctrl + Enter 开始";
+        if (lastPickBatch.length === 1) {
+          const s = lastPickBatch[0], isName = state.primaryMode === "name";
+          roHTML = isName
+            ? `<div class="ro-main name ${triggerConfetti ? "pop" : ""}">${s.name}</div><div class="ro-sub">${fmtNo(s.no)} 号</div>`
+            : `<div class="ro-line"><span class="ro-main ${triggerConfetti ? "pop" : ""}">${fmtNo(s.no)}</span><span class="ro-unit">号</span></div><div class="ro-sub">${s.name}</div>`;
+          announce = `有请 ${s.name} 同学（${fmtNo(s.no)} 号）`;
+        } else if (lastPickBatch.length > 1) {
+          roHTML = `<div class="ro-m-nums">${lastPickBatch.map((s) => fmtNo(s.no)).join(" · ")}</div><div class="ro-m-names">${lastPickBatch.map((s) => s.name).join("、")}</div>`;
+          announce = `有请 ${lastPickBatch.map((s) => s.name).join("、")} 同学`;
+        }
+
+        const least6 = cls.students.map((s) => ({ ...s, c: counts[s.no] || 0 })).sort((a, b) => a.c - b.c || a.no - b.no).slice(0, 6);
+
+        pageRoot.innerHTML = `
+          <div class="deck-shell">
+            <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
+            <div class="deck-head">
+              <span class="deck-brand"><i class="deck-led" id="deckLed"></i>RANDOM DECK</span>
+              <div class="deck-meters">
+                <div class="vu-mini" id="vuBars">${"<i></i>".repeat(12)}</div>
+                <span class="odo-pill"><em>${String(dc).padStart(2,"0")}</em> / ${String(total).padStart(2,"0")}</span>
+              </div>
+            </div>
+
+            <div class="cassette-well" id="well">
+              <canvas class="confetti-canvas" id="confettiCanvas"></canvas>
+              <div class="cassette-body">
+                <div class="tape-label">
+                  <div class="label-left">
+                    <span class="side-pill">SIDE A</span>
+                    <span class="label-cls">${cls.title}</span>
+                    ${state.fairMode ? `<span class="label-tag">公平加权</span>` : ""}
+                  </div>
+                  <span class="label-cap">C-${total}</span>
+                </div>
+
+                <div class="tape-window">
+                  ${reelSVG("lReel", lr)}
+                  <div class="readout" id="deckScreen">${roHTML}</div>
+                  ${reelSVG("rReel", rr)}
+                </div>
+
+                <div class="tape-foot">
+                  <span class="hole-pair"><i class="h-dot"></i><i class="h-slot"></i></span>
+                  <span id="tapeStatus">${rem === 0 && state.noRepeat ? "TAPE END · 0 REMAINING" : `READY · ${rem} REMAINING`}</span>
+                  <span class="hole-pair"><i class="h-slot"></i><i class="h-dot"></i></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="deck-progress"><div class="deck-progress-fill" style="width:${pct}%"></div></div>
+            <div class="announce-line" id="announceLine">${announce}</div>
+          </div>
+
+          <div class="transport-row">
+            <button class="key-play" id="btnPick" ${state.noRepeat && rem === 0 ? "disabled" : ""}>
+              <span style="margin-left:1px">▶</span><span>点名</span>
+            </button>
+            <span class="transport-sep" aria-hidden="true"></span>
+            <button class="key-sec" id="btnUndo" ${!lastPickBatch.length ? "disabled" : ""}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 19l-7-7 7-7M19 19l-7-7 7-7"/></svg>撤销
+            </button>
+            <button class="key-sec" id="btnAbsent" ${!lastPickBatch.length || (state.noRepeat && rem === 0) ? "disabled" : ""}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>请假重抽
+            </button>
+            <button class="key-sec" id="btnClear" ${!dc ? "disabled" : ""}>
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>清零
+            </button>
+          </div>
+
+          <div class="panel">
+            <div class="opt-grid">
+              <div class="opt-row">
+                <span class="opt-lbl">每次抽取</span>
+                <div class="stepper">
+                  <button class="step-btn" id="pcDec">−</button>
+                  <span>${state.pickCount} 人</span>
+                  <button class="step-btn" id="pcInc">+</button>
+                </div>
+              </div>
+              <div class="opt-row">
+                <span class="opt-lbl">主显内容</span>
+                <div class="seg">
+                  <button class="${state.primaryMode === "number" ? "on" : ""}" id="mNo">学号</button>
+                  <button class="${state.primaryMode === "name" ? "on" : ""}" id="mName">姓名</button>
+                </div>
+              </div>
+              <div class="opt-row">
+                <span class="opt-lbl">公平点名</span>
+                <button class="sw ${state.fairMode ? "on" : ""}" id="swFair"></button>
+              </div>
+              <div class="opt-row">
+                <span class="opt-lbl">本轮不重复</span>
+                <button class="sw ${state.noRepeat ? "on" : ""}" id="swNoRep"></button>
+              </div>
+              <div class="opt-row">
+                <span class="opt-lbl">学号补零</span>
+                <button class="sw ${state.padZero ? "on" : ""}" id="swPad"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="head-dot"><i></i>本轮已播（${dc}/${total}）</span>
+              <span style="font-weight:400;color:var(--ink-3)">点击姓名放回本轮</span>
+            </div>
+            ${dc ? `<div class="name-grid">${drawnNos.map((no) => {
+              const s = cls.students.find((x) => x.no === no);
+              return s ? `<button class="name-item" data-pb="${no}"><span><span class="n-no">${fmtNo(no)}</span>${s.name}</span></button>` : "";
+            }).join("")}</div>` : `<div style="color:var(--ink-3);font-size:12.5px">本轮尚未点名</div>`}
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="head-dot ok"><i></i>被点得最少（下一轮优先关照）</span>
+            </div>
+            <div class="name-grid">${least6.map((s) => `
+              <div class="name-item" style="cursor:default">
+                <span><span class="n-no">${fmtNo(s.no)}</span>${s.name}</span>
+                ${s.c === 0 ? `<span class="n-zero">没点过</span>` : `<span class="n-no">${s.c}次</span>`}
+              </div>`).join("")}
+            </div>
+          </div>`;
+
+        if (triggerConfetti) burstConfetti(document.getElementById("confettiCanvas"));
+
+        document.getElementById("btnPick").onclick = () => runPick(false);
+        document.getElementById("btnAbsent").onclick = () => runPick(true);
+        document.getElementById("btnUndo").onclick = undoPick;
+        document.getElementById("btnClear").onclick = () => { state.drawnByClass[cls.id] = []; lastPickBatch = []; save(); renderAll(); syncStage(cls, [], false, "已清零本轮记录"); };
+        document.getElementById("pcDec").onclick = () => { state.pickCount = Math.max(1, state.pickCount - 1); save(); renderClassroom(); };
+        document.getElementById("pcInc").onclick = () => { state.pickCount = Math.min(10, state.pickCount + 1); save(); renderClassroom(); };
+        document.getElementById("mNo").onclick = () => { state.primaryMode = "number"; save(); renderClassroom(); syncStage(cls, lastPickBatch, true); };
+        document.getElementById("mName").onclick = () => { state.primaryMode = "name"; save(); renderClassroom(); syncStage(cls, lastPickBatch, true); };
+        document.getElementById("swFair").onclick = () => { state.fairMode = !state.fairMode; save(); renderClassroom(); };
+        document.getElementById("swNoRep").onclick = () => { state.noRepeat = !state.noRepeat; save(); renderClassroom(); };
+        document.getElementById("swPad").onclick = () => { state.padZero = !state.padZero; save(); renderClassroom(); syncStage(cls, lastPickBatch, true); };
+        pageRoot.querySelectorAll("[data-pb]").forEach((b) => {
+          b.onclick = () => {
+            const no = Number(b.dataset.pb);
+            state.drawnByClass[cls.id] = (state.drawnByClass[cls.id] || []).filter((x) => x !== no);
+            lastPickBatch = lastPickBatch.filter((x) => x.no !== no);
+            save(); closeDrawer(); renderAll();
+          };
+        });
+      }
+
+
+
+      function undoPick() {
+        const cls = getCls(); if (!cls || !lastPickBatch.length || rolling) return;
+        const rm = new Set(lastPickBatch.map((x) => x.no));
+        state.drawnByClass[cls.id] = (state.drawnByClass[cls.id] || []).filter((x) => !rm.has(x));
+        lastPickBatch = []; save(); renderAll(); syncStage(cls, [], false, "已撤销");
+      }
+
+      function weightedPick(pool, counts, take) {
+        const rem = pool.slice(), picked = [];
+        for (let k = 0; k < take && rem.length; k++) {
+          if (!state.fairMode) {
+            const idx = Math.floor(Math.random() * rem.length);
+            picked.push(rem.splice(idx, 1)[0]);
+          } else {
+            const weights = rem.map((s) => 1 / (1 + (counts[s.no] || 0) * 1.4));
+            const sum = weights.reduce((a, b) => a + b, 0);
+            let r = Math.random() * sum, idx = 0;
+            for (; idx < rem.length - 1; idx++) { r -= weights[idx]; if (r <= 0) break; }
+            picked.push(rem.splice(idx, 1)[0]);
+          }
+        }
+        return picked;
+      }
+
+      function runPick(isAbsent) {
+        const cls = getCls(); if (!cls || rolling) return;
+        const drawn = state.drawnByClass[cls.id] || [];
+        if (isAbsent && lastPickBatch.length) {
+          const prev = new Set(lastPickBatch.map((x) => x.no));
+          state.drawnByClass[cls.id] = drawn.filter((x) => !prev.has(x));
+        }
+        const curDrawn = new Set(state.drawnByClass[cls.id] || []);
+        const pool = state.noRepeat ? cls.students.filter((s) => !curDrawn.has(s.no)) : cls.students.slice();
+        if (!pool.length) { toast("本轮已全部点完"); return; }
+
+        const take = Math.min(state.pickCount, pool.length);
+        const counts = state.pickCountsByClass[cls.id] || {};
+        const winners = weightedPick(pool, counts, take);
+
+        rolling = true;
+        const lReel = document.getElementById("lReel"), rReel = document.getElementById("rReel");
+        const screen = document.getElementById("deckScreen"), status = document.getElementById("tapeStatus");
+        const led = document.getElementById("deckLed"), vu = Array.from(document.querySelectorAll("#vuBars i"));
+        if (led) led.classList.add("busy");
+        if (status) status.textContent = "▶ PLAYING TAPE…";
+
+        const setVU = (v) => {
+          const n = Math.round(v * 12);
+          vu.forEach((el, i) => {
+            el.classList.toggle("lit", i < n);
+            el.classList.toggle("mid", i < n && i >= 7 && i < 10);
+            el.classList.toggle("hi", i < n && i >= 10);
+          });
+        };
+
+        const t0 = performance.now(), dur = Math.round(1120 * (state.pickSpeed ?? 1.0));
+        let lastT = 0;
+        function step(now) {
+          const p = Math.min(1, (now - t0) / dur);
+          const e = 1 - Math.pow(1 - p, 3);
+          reelAngle = (reelAngle + (1 - e) * 20 + 1.5) % 360;
+          if (lReel) lReel.setAttribute("transform", `rotate(${reelAngle.toFixed(1)} 50 50)`);
+          if (rReel) rReel.setAttribute("transform", `rotate(${reelAngle.toFixed(1)} 50 50)`);
+          if (now - lastT >= 40 + e * 125) {
+            lastT = now;
+            const prev = shuffle(pool).slice(0, take);
+            if (screen) {
+              if (take === 1) {
+                const s = prev[0], isName = state.primaryMode === "name";
+                screen.innerHTML = isName
+                  ? `<div class="ro-main name">${s.name}</div><div class="ro-sub">${fmtNo(s.no)} 号</div>`
+                  : `<div class="ro-line"><span class="ro-main">${fmtNo(s.no)}</span><span class="ro-unit">号</span></div><div class="ro-sub">${s.name}</div>`;
+              } else {
+                screen.innerHTML = `<div class="ro-m-nums">${prev.map((s) => fmtNo(s.no)).join(" · ")}</div><div class="ro-m-names">${prev.map((s) => s.name).join("、")}</div>`;
+              }
+            }
+            if (miniActive && miniRes) {
+              if (take === 1) {
+                const s = prev[0];
+                miniRes.innerHTML = state.primaryMode === "name"
+                  ? `<span class="mini-res-name">${s.name}</span><span class="mini-res-main" style="font-size:13px">${fmtNo(s.no)}号</span>`
+                  : `<span class="mini-res-main">${fmtNo(s.no)}号</span><span class="mini-res-name">${s.name}</span>`;
+              } else {
+                const shown = prev.slice(0, 2).map((s) => `${fmtNo(s.no)} ${s.name}`).join(" · ");
+                miniRes.innerHTML = `<span class="mini-res-name" style="font-size:13.5px">${shown}${prev.length > 2 ? " +" + (prev.length - 2) : ""}</span>`;
+              }
+            }
+            setVU(0.35 + (1 - p) * 0.58 + Math.random() * 0.12);
+            playTick(p);
+          }
+          if (p < 1) requestAnimationFrame(step);
+          else {
+            rolling = false; lastPickBatch = winners;
+            if (!state.drawnByClass[cls.id]) state.drawnByClass[cls.id] = [];
+            if (!state.pickCountsByClass[cls.id]) state.pickCountsByClass[cls.id] = {};
+            for (const w of winners) {
+              if (!state.drawnByClass[cls.id].includes(w.no)) state.drawnByClass[cls.id].push(w.no);
+              state.pickCountsByClass[cls.id][w.no] = (state.pickCountsByClass[cls.id][w.no] || 0) + 1;
+            }
+            logHist("点名", cls.title, winners.map((w) => `${fmtNo(w.no)} ${w.name}`).join("、"));
+            playChime(); speak(winners.map((w) => w.name));
+            syncStage(cls, winners, true);
+            renderSidebar(); renderClassroom(true); renderMiniBar();
+          }
+        }
+        requestAnimationFrame(step);
+      }
+
+      // =======================================================================
+      // Rich Tools
+      // =======================================================================
+      const D6_PIPS = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+      function dieHTML(val, faces, spin = false) {
+        if (faces === 6 && D6_PIPS[val]) {
+          const set = new Set(D6_PIPS[val]);
+          return `<div class="die-3d ${spin ? "spin" : ""}">${Array.from({ length: 9 }, (_, i) => set.has(i) ? `<i class="pip ${val === 1 ? "red" : ""}"></i>` : `<i></i>`).join("")}</div>`;
+        }
+        return `<div class="die-poly"><b>${val}</b><span>D${faces}</span></div>`;
+      }
+
+      function clsSelectHTML() {
+        const cur = getCls();
+        return `<select id="tCls" class="num-in" style="width:auto;padding:0 10px">${state.classes.map((c) => `<option value="${c.id}" ${cur && c.id === cur.id ? "selected" : ""}>${c.title}（${c.students.length} 人）</option>`).join("")}</select>`;
+      }
+      function bindClsSel(fn) {
+        const s = document.getElementById("tCls");
+        if (s) s.onchange = () => { state.activeClassId = s.value; lastGroup = []; lastSeq = []; save(); fn(); };
+      }
+
+      function renderTool(id) {
+        const meta = TOOLS.find((t) => t.id === id);
+        tbTitle.textContent = meta ? meta.name : "工具";
+        tbSub.textContent = "";
+
+        if (id === "dice") {
+          const initVals = Array.from({ length: state.diceCount }, (_, i) => ((i * 2 + 4) % state.diceFaces) + 1);
+          pageRoot.innerHTML = `
+            <div class="tool-stage">
+              <div class="dice-wrap" id="diceWrap">${initVals.map((v) => dieHTML(v, state.diceFaces)).join("")}</div>
+              <div id="diceSum" style="margin-top:18px;font-size:14px;color:var(--ink-2)">点击下方掷骰子</div>
+            </div>
+            <div class="transport-row"><button class="key-play" id="doDice">掷骰子</button></div>
+            <div class="panel"><div class="opt-grid">
+              <div class="opt-row"><span class="opt-lbl">骰子数量</span>
+                <div class="stepper"><button class="step-btn" id="dcDec">−</button><span>${state.diceCount} 颗</span><button class="step-btn" id="dcInc">+</button></div>
+              </div>
+              <div class="opt-row" style="grid-column:1/-1"><span class="opt-lbl">骰子面数</span>
+                <div class="choice-pills">${[4,6,8,10,12,20].map((f) => `<button class="c-pill ${state.diceFaces===f?"on":""}" data-df="${f}">D${f}</button>`).join("")}</div>
+              </div>
+            </div></div>`;
+          document.getElementById("dcDec").onclick = () => { state.diceCount = Math.max(1, state.diceCount - 1); save(); renderTool("dice"); };
+          document.getElementById("dcInc").onclick = () => { state.diceCount = Math.min(8, state.diceCount + 1); save(); renderTool("dice"); };
+          pageRoot.querySelectorAll("[data-df]").forEach((b) => { b.onclick = () => { state.diceFaces = Number(b.dataset.df); save(); renderTool("dice"); }; });
+          document.getElementById("doDice").onclick = () => {
+            const wrap = document.getElementById("diceWrap");
+            let step = 0;
+            const iv = setInterval(() => {
+              const tmp = Array.from({ length: state.diceCount }, () => 1 + Math.floor(Math.random() * state.diceFaces));
+              wrap.innerHTML = tmp.map((v) => dieHTML(v, state.diceFaces, step < 6)).join("");
+              playTick(step / 7);
+              if (++step >= 7) {
+                clearInterval(iv);
+                const sum = tmp.reduce((a, b) => a + b, 0);
+                document.getElementById("diceSum").textContent = `合计 ${sum} · ${tmp.join(" + ")}`;
+                logHist("骰子", "-", `${tmp.join(" + ")} = ${sum}`);
+                playChime(); renderSidebar();
+              }
+            }, 65);
+          };
+          return;
+        }
+
+        if (id === "coin") {
+          const hLbl = state.coinHeads || "正", tLbl = state.coinTails || "反";
+          pageRoot.innerHTML = `
+            <div class="tool-stage">
+              <div class="coin-3d" id="coinDisc" style="font-size:${hLbl.length>2?24:40}px">${hLbl}</div>
+              <div style="margin-top:18px;color:var(--ink-2)">${hLbl} ${state.coinStats.h} 次 · ${tLbl} ${state.coinStats.t} 次</div>
+            </div>
+            <div class="transport-row">
+              <button class="key-play" id="doCoin">抛硬币</button>
+              <button class="key-sec" id="clrCoin">清零</button>
+            </div>
+            <div class="panel"><div class="opt-grid">
+              <div class="opt-row"><span class="opt-lbl">正面文字</span><input class="txt-in" id="cHead" style="width:120px" value="${hLbl}" placeholder="正" /></div>
+              <div class="opt-row"><span class="opt-lbl">反面文字</span><input class="txt-in" id="cTail" style="width:120px" value="${tLbl}" placeholder="反" /></div>
+            </div></div>`;
+          document.getElementById("cHead").onchange = (e) => { state.coinHeads = e.target.value.trim() || "正"; save(); renderTool("coin"); };
+          document.getElementById("cTail").onchange = (e) => { state.coinTails = e.target.value.trim() || "反"; save(); renderTool("coin"); };
+          document.getElementById("doCoin").onclick = () => {
+            const disc = document.getElementById("coinDisc");
+            disc.classList.add("flip"); playTick(0.4);
+            setTimeout(() => {
+              const h = Math.random() < 0.5;
+              if (h) state.coinStats.h++; else state.coinStats.t++;
+              const lbl = h ? (state.coinHeads || "正") : (state.coinTails || "反");
+              logHist("硬币", "-", lbl);
+              save(); playChime(); renderTool("coin");
+              const d2 = document.getElementById("coinDisc");
+              d2.textContent = lbl;
+              d2.style.fontSize = lbl.length > 2 ? "24px" : "40px";
+              d2.classList.toggle("tails", !h);
+              renderSidebar();
+            }, 220);
+          };
+          document.getElementById("clrCoin").onclick = () => { state.coinStats = { h: 0, t: 0 }; save(); renderTool("coin"); };
+          return;
+        }
+
+        if (id === "card") {
+          pageRoot.innerHTML = `
+            <div class="tool-stage"><div class="dice-wrap" id="cardWrap"><span style="color:var(--ink-3)">点击下方抽取扑克牌</span></div></div>
+            <div class="transport-row"><button class="key-play" id="doCard">抽牌</button></div>
+            <div class="panel"><div class="opt-grid">
+              <div class="opt-row"><span class="opt-lbl">每次抽几张</span>
+                <div class="stepper"><button class="step-btn" id="ccDec">−</button><span>${state.cardCount} 张</span><button class="step-btn" id="ccInc">+</button></div>
+              </div>
+              <div class="opt-row"><span class="opt-lbl">包含大小王（54 张）</span><button class="sw ${state.cardJokers?"on":""}" id="swJk"></button></div>
+            </div></div>`;
+          document.getElementById("ccDec").onclick = () => { state.cardCount = Math.max(1, state.cardCount - 1); save(); renderTool("card"); };
+          document.getElementById("ccInc").onclick = () => { state.cardCount = Math.min(10, state.cardCount + 1); save(); renderTool("card"); };
+          document.getElementById("swJk").onclick = () => { state.cardJokers = !state.cardJokers; save(); renderTool("card"); };
+          document.getElementById("doCard").onclick = () => {
+            const suits = [["♠", false], ["♥", true], ["♣", false], ["♦", true]];
+            const ranks = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+            const deck = [];
+            for (const [s, r] of suits) for (const k of ranks) deck.push({ s, k, r });
+            if (state.cardJokers) deck.push({ s: "★", k: "小王", r: false }, { s: "★", k: "大王", r: true });
+            const drawn = shuffle(deck).slice(0, state.cardCount);
+            document.getElementById("cardWrap").innerHTML = drawn.map((c) => `
+              <div class="pcard ${c.r?"red":""}"><span class="tl">${c.k}<br>${c.s}</span><span>${c.s}</span><span class="br">${c.k}<br>${c.s}</span></div>`).join("");
+            logHist("抽卡", "-", drawn.map((c) => c.s + c.k).join(" "));
+            playChime(); renderSidebar();
+          };
+          return;
+        }
+
+        if (id === "timer") {
+          const fmt = (sec) => `${String(Math.floor(sec / 60)).padStart(2,"0")}:${String(sec % 60).padStart(2,"0")}`;
+          const circ = 2 * Math.PI * 88;
+          const off = circ * (1 - timerLeft / Math.max(1, timerTotal));
+          const curM = Math.floor(timerTotal / 60), curS = timerTotal % 60;
+          pageRoot.innerHTML = `
+            <div class="tool-stage">
+              <div class="ring-wrap">
+                <svg class="ring-svg" viewBox="0 0 200 200">
+                  <circle cx="100" cy="100" r="88" fill="none" stroke="var(--surface-3)" stroke-width="8" />
+                  <circle id="ringArc" cx="100" cy="100" r="88" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="transition:stroke-dashoffset 0.35s linear" />
+                </svg>
+                <div class="ring-time" id="tmDisp">${fmt(timerLeft)}</div>
+              </div>
+              <div style="margin-top:22px" class="choice-pills">
+                ${[[30,"30 秒"],[60,"1 分钟"],[120,"2 分钟"],[180,"3 分钟"],[300,"5 分钟"],[600,"10 分钟"]].map(([s,l]) => `<button class="c-pill ${timerTotal===s?"on":""}" data-ts="${s}">${l}</button>`).join("")}
+              </div>
+            </div>
+            <div class="transport-row">
+              <button class="key-play" id="tmGo">${timerHandle ? "暂停" : "开始倒计时"}</button>
+              <button class="key-sec" id="tmRst">重置</button>
+            </div>
+            <div class="panel"><div class="opt-grid">
+              <div class="opt-row"><span class="opt-lbl">自定义时长（分 : 秒）</span>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <input class="num-in" id="tmMin" type="number" min="0" max="99" value="${curM}" style="width:62px" />
+                  <span>:</span>
+                  <input class="num-in" id="tmSec" type="number" min="0" max="59" value="${curS}" style="width:62px" />
+                </div>
+              </div>
+              <div class="opt-row"><span class="opt-lbl">结束提示音</span><button class="sw ${state.timerAlertSound?"on":""}" id="tmSnd"></button></div>
+            </div></div>`;
+          pageRoot.querySelectorAll("[data-ts]").forEach((b) => {
+            b.onclick = () => { clearInterval(timerHandle); timerHandle = null; timerTotal = timerLeft = Number(b.dataset.ts); renderTool("timer"); };
+          });
+          const applyCustomTime = () => {
+            const m = Math.max(0, Math.min(99, parseInt(document.getElementById("tmMin").value, 10) || 0));
+            const s = Math.max(0, Math.min(59, parseInt(document.getElementById("tmSec").value, 10) || 0));
+            const tot = Math.max(5, m * 60 + s);
+            clearInterval(timerHandle); timerHandle = null; timerTotal = timerLeft = tot; renderTool("timer");
+          };
+          document.getElementById("tmMin").onchange = applyCustomTime;
+          document.getElementById("tmSec").onchange = applyCustomTime;
+          document.getElementById("tmSnd").onclick = () => { state.timerAlertSound = !state.timerAlertSound; save(); renderTool("timer"); };
+          document.getElementById("tmGo").onclick = () => {
+            if (timerHandle) { clearInterval(timerHandle); timerHandle = null; renderTool("timer"); return; }
+            if (timerLeft <= 0) timerLeft = timerTotal;
+            timerHandle = setInterval(() => {
+              timerLeft--;
+              const el = document.getElementById("tmDisp"), arc = document.getElementById("ringArc");
+              if (el) el.textContent = fmt(Math.max(0, timerLeft));
+              if (arc) arc.setAttribute("stroke-dashoffset", (circ * (1 - Math.max(0, timerLeft) / Math.max(1, timerTotal))).toFixed(1));
+              if (timerLeft <= 0) {
+                clearInterval(timerHandle); timerHandle = null;
+                if (state.timerAlertSound) playChime();
+                toast("课堂倒计时结束");
+                if (state.selected === "tool:timer") renderTool("timer");
+              }
+            }, 1000);
+            renderTool("timer");
+          };
+          document.getElementById("tmRst").onclick = () => { clearInterval(timerHandle); timerHandle = null; timerLeft = timerTotal; renderTool("timer"); };
+          return;
+        }
+
+        if (id === "grouppick") {
+          const tot = Math.max(2, Math.min(16, state.groupPickTotal || 6));
+          const rem = Math.max(0, tot - state.groupPickDrawn.length);
+          pageRoot.innerHTML = `
+            <div class="tool-stage">
+              <div class="stage-big" id="gpOut">--</div>
+              <div style="margin-top:12px;color:var(--ink-2)">${state.groupPickNoRepeat ? `本轮还剩 ${rem} / ${tot} 组` : `共 ${tot} 个小组`}</div>
+              ${state.groupPickDrawn.length ? `<div class="chip-wrap" style="margin-top:14px;justify-content:center">${state.groupPickDrawn.map((g)=>`<span class="chip" data-gp-back="${g}">第 ${g} 组</span>`).join("")}</div>` : ""}
+            </div>
+            <div class="transport-row">
+              <button class="key-play" id="doGP" ${state.groupPickNoRepeat && !rem ? "disabled" : ""}>抽取小组</button>
+              <button class="key-sec" id="clrGP" ${!state.groupPickDrawn.length ? "disabled" : ""}>清空记录</button>
+            </div>
+            <div class="panel"><div class="opt-grid">
+              <div class="opt-row"><span class="opt-lbl">总组数</span>
+                <div class="stepper"><button class="step-btn" id="gpTDec">−</button><span>${tot} 组</span><button class="step-btn" id="gpTInc">+</button></div>
+              </div>
+              <div class="opt-row"><span class="opt-lbl">每次抽取</span>
+                <div class="stepper"><button class="step-btn" id="gpCDec">−</button><span>${state.groupPickCount} 组</span><button class="step-btn" id="gpCInc">+</button></div>
+              </div>
+              <div class="opt-row"><span class="opt-lbl">抽过不再抽</span><button class="sw ${state.groupPickNoRepeat?"on":""}" id="gpNR"></button></div>
+            </div></div>`;
+          document.getElementById("gpTDec").onclick = () => { state.groupPickTotal = Math.max(2, tot - 1); state.groupPickDrawn = []; save(); renderTool("grouppick"); };
+          document.getElementById("gpTInc").onclick = () => { state.groupPickTotal = Math.min(16, tot + 1); state.groupPickDrawn = []; save(); renderTool("grouppick"); };
+          document.getElementById("gpCDec").onclick = () => { state.groupPickCount = Math.max(1, (state.groupPickCount||1) - 1); save(); renderTool("grouppick"); };
+          document.getElementById("gpCInc").onclick = () => { state.groupPickCount = Math.min(tot, (state.groupPickCount||1) + 1); save(); renderTool("grouppick"); };
+          document.getElementById("gpNR").onclick = () => { state.groupPickNoRepeat = !state.groupPickNoRepeat; save(); renderTool("grouppick"); };
+          document.getElementById("clrGP").onclick = () => { state.groupPickDrawn = []; save(); renderTool("grouppick"); };
+          pageRoot.querySelectorAll("[data-gp-back]").forEach((el) => {
+            el.onclick = () => { state.groupPickDrawn = state.groupPickDrawn.filter((x) => x !== Number(el.dataset.gpBack)); save(); renderTool("grouppick"); };
+          });
+          document.getElementById("doGP").onclick = () => {
+            const ds = new Set(state.groupPickDrawn), pool = [];
+            for (let g = 1; g <= tot; g++) if (!state.groupPickNoRepeat || !ds.has(g)) pool.push(g);
+            const res = shuffle(pool).slice(0, Math.min(state.groupPickCount || 1, pool.length));
+            if (state.groupPickNoRepeat) state.groupPickDrawn.push(...res);
+            const txt = res.map((g) => `第 ${g} 组`).join(" · ");
+            logHist("小组抽签", "-", txt); playChime(); save(); renderTool("grouppick");
+            document.getElementById("gpOut").textContent = txt; renderSidebar();
+          };
+          return;
+        }
+
+        if (id === "group") {
+          const cls = getCls();
+          pageRoot.innerHTML = `
+            <div class="tool-stage">
+              ${lastGroup.length ? `<div class="group-grid">${lastGroup.map((g,i) => `<div class="g-card"><h4>第 ${i+1} 组（${g.length} 人）</h4><p>${g.map((s)=>state.groupShowNo?`${fmtNo(s.no)} ${s.name}`:s.name).join("、")}</p></div>`).join("")}</div>` : `<div style="color:var(--ink-3)">洗牌后轮流发牌，各组人数最多差 1 人</div>`}
+            </div>
+            <div class="transport-row">
+              <button class="key-play" id="doGrp" ${!cls?"disabled":""}>随机分组</button>
+              <button class="key-sec" id="cpGrp" ${!lastGroup.length?"disabled":""}>复制分组</button>
+            </div>
+            <div class="panel"><div class="opt-grid">
+              <div class="opt-row"><span class="opt-lbl">班级</span>${clsSelectHTML()}</div>
+              <div class="opt-row"><span class="opt-lbl">方式</span><div class="seg">
+                <button class="${state.groupMode==="groups"?"on":""}" id="gm1">按组数</button>
+                <button class="${state.groupMode==="size"?"on":""}" id="gm2">按人数</button>
+              </div></div>
+              <div class="opt-row"><span class="opt-lbl">${state.groupMode==="groups"?"组数":"每组人数"}</span>
+                <div class="stepper"><button class="step-btn" id="gvDec">−</button><span>${state.groupVal}</span><button class="step-btn" id="gvInc">+</button></div>
+              </div>
+              <div class="opt-row"><span class="opt-lbl">显示学号</span><button class="sw ${state.groupShowNo?"on":""}" id="gShowNo"></button></div>
+            </div></div>`;
+          bindClsSel(() => renderTool("group"));
+          document.getElementById("gm1").onclick = () => { state.groupMode = "groups"; save(); renderTool("group"); };
+          document.getElementById("gm2").onclick = () => { state.groupMode = "size"; save(); renderTool("group"); };
+          document.getElementById("gvDec").onclick = () => { state.groupVal = Math.max(2, state.groupVal - 1); save(); renderTool("group"); };
+          document.getElementById("gvInc").onclick = () => { state.groupVal = Math.min(20, state.groupVal + 1); save(); renderTool("group"); };
+          document.getElementById("gShowNo").onclick = () => { state.groupShowNo = !state.groupShowNo; save(); renderTool("group"); };
+          document.getElementById("doGrp").onclick = () => {
+            const sh = shuffle(cls.students);
+            const gc = state.groupMode === "groups" ? Math.min(state.groupVal, sh.length) : Math.max(1, Math.ceil(sh.length / state.groupVal));
+            const b = Array.from({ length: gc }, () => []);
+            sh.forEach((s, i) => b[i % gc].push(s));
+            lastGroup = b; logHist("分组", cls.title, `${gc} 组（${b.map((x)=>x.length).join("/")} 人）`);
+            playChime(); renderTool("group"); renderSidebar();
+          };
+          document.getElementById("cpGrp").onclick = async () => {
+            await navigator.clipboard.writeText(lastGroup.map((g,i) => `第${i+1}组：${g.map((s)=>state.groupShowNo?`${fmtNo(s.no)} ${s.name}`:s.name).join("、")}`).join("\n")).catch(() => {});
+            toast("已复制分组");
+          };
+          return;
+        }
+
+        if (id === "seq") {
+          const cls = getCls();
+          pageRoot.innerHTML = `
+            <div class="tool-stage">
+              ${lastSeq.length ? `<div class="name-grid" style="width:100%">${lastSeq.map((s,i)=>`<div class="name-item"><span><span class="n-no">#${i+1}</span>${s.name}</span>${state.seqShowNo?`<span class="n-no">${fmtNo(s.no)}</span>`:""}</div>`).join("")}</div>` : `<div style="color:var(--ink-3)">打乱全班上台展示顺序</div>`}
+            </div>
+            <div class="transport-row">
+              <button class="key-play" id="doSeq" ${!cls?"disabled":""}>打乱顺序</button>
+              <button class="key-sec" id="cpSeq" ${!lastSeq.length?"disabled":""}>复制顺序</button>
+            </div>
+            <div class="panel"><div class="opt-grid">
+              <div class="opt-row"><span class="opt-lbl">班级</span>${clsSelectHTML()}</div>
+              <div class="opt-row"><span class="opt-lbl">显示学号</span><button class="sw ${state.seqShowNo?"on":""}" id="sShowNo"></button></div>
+            </div></div>`;
+          bindClsSel(() => renderTool("seq"));
+          document.getElementById("sShowNo").onclick = () => { state.seqShowNo = !state.seqShowNo; save(); renderTool("seq"); };
+          document.getElementById("doSeq").onclick = () => {
+            lastSeq = shuffle(cls.students);
+            logHist("顺序", cls.title, `第 1 位：${lastSeq[0].name}`);
+            playChime(); renderTool("seq"); renderSidebar();
+          };
+          document.getElementById("cpSeq").onclick = async () => {
+            await navigator.clipboard.writeText(lastSeq.map((s,i) => `${i+1}. ${s.name}`).join("\n")).catch(() => {});
+            toast("已复制顺序");
+          };
+          return;
+        }
+
+        if (id === "number") {
+          const lo = Math.min(state.numMin, state.numMax), hi = Math.max(state.numMin, state.numMax), tot = hi - lo + 1;
+          const rem = Math.max(0, tot - state.numDrawn.length);
+          pageRoot.innerHTML = `
+            <div class="tool-stage">
+              <div class="stage-big" id="numOut">--</div>
+              <div style="margin-top:10px;color:var(--ink-3)">${state.numNoRepeat ? `还剩 ${rem} / ${tot} 个未抽` : `范围 ${lo} – ${hi}`}</div>
+              ${state.numDrawn.length ? `<div class="chip-wrap" style="margin-top:12px;justify-content:center">${state.numDrawn.slice(-24).map((n)=>`<span class="chip" data-nb="${n}" title="点击放回">${n}</span>`).join("")}</div>` : ""}
+            </div>
+            <div class="transport-row">
+              <button class="key-play" id="doNum" ${state.numNoRepeat && !rem ? "disabled" : ""}>抽取数字</button>
+              <button class="key-sec" id="clrNum" ${!state.numDrawn.length ? "disabled" : ""}>放回全部</button>
+            </div>
+            <div class="panel"><div class="opt-grid">
+              <div class="opt-row"><span class="opt-lbl">最小值</span><input class="num-in" id="nMin" type="number" value="${state.numMin}" /></div>
+              <div class="opt-row"><span class="opt-lbl">最大值</span><input class="num-in" id="nMax" type="number" value="${state.numMax}" /></div>
+              <div class="opt-row"><span class="opt-lbl">抽几个</span><input class="num-in" id="nCnt" type="number" min="1" max="20" value="${state.numCount}" /></div>
+              <div class="opt-row"><span class="opt-lbl">单次不重复</span><button class="sw ${state.numUnique?"on":""}" id="nUniq"></button></div>
+              <div class="opt-row"><span class="opt-lbl">跨轮不重复</span><button class="sw ${state.numNoRepeat?"on":""}" id="nNR"></button></div>
+            </div></div>`;
+          document.getElementById("nMin").onchange = (e) => { state.numMin = parseInt(e.target.value,10)||1; state.numDrawn=[]; save(); renderTool("number"); };
+          document.getElementById("nMax").onchange = (e) => { state.numMax = parseInt(e.target.value,10)||50; state.numDrawn=[]; save(); renderTool("number"); };
+          document.getElementById("nCnt").onchange = (e) => { state.numCount = Math.max(1,Math.min(20,parseInt(e.target.value,10)||1)); save(); renderTool("number"); };
+          document.getElementById("nUniq").onclick = () => { state.numUnique = !state.numUnique; save(); renderTool("number"); };
+          document.getElementById("nNR").onclick = () => { state.numNoRepeat = !state.numNoRepeat; save(); renderTool("number"); };
+          document.getElementById("clrNum").onclick = () => { state.numDrawn = []; save(); renderTool("number"); };
+          pageRoot.querySelectorAll("[data-nb]").forEach((el) => {
+            el.onclick = () => { state.numDrawn = state.numDrawn.filter((x) => x !== Number(el.dataset.nb)); save(); renderTool("number"); };
+          });
+          document.getElementById("doNum").onclick = () => {
+            const ds = new Set(state.numDrawn), pool = [];
+            for (let n = lo; n <= hi; n++) if (!state.numNoRepeat || !ds.has(n)) pool.push(n);
+            let res;
+            if (state.numUnique || state.numNoRepeat) {
+              res = shuffle(pool).slice(0, Math.min(state.numCount, pool.length));
+            } else {
+              res = Array.from({ length: state.numCount }, () => pool[Math.floor(Math.random() * pool.length)]);
+            }
+            if (state.numNoRepeat) state.numDrawn.push(...res);
+            logHist("随机数字", "-", res.join("、")); playChime(); save(); renderTool("number");
+            document.getElementById("numOut").textContent = res.join(" · "); renderSidebar();
+          };
+          return;
+        }
+
+        if (id === "color") {
+          let hex = "#007AFF";
+          const hslToHex = (h, s, l) => {
+            s /= 100; l /= 100;
+            const k = (n) => (n + h / 30) % 12;
+            const a = s * Math.min(l, 1 - l);
+            const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))))).toString(16).padStart(2, "0");
+            return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+          };
+          const pickColor = () => {
+            const h = Math.floor(Math.random() * 360);
+            if (state.colorPalette === "pastel") return hslToHex(h, 55 + Math.random() * 20, 76 + Math.random() * 12);
+            if (state.colorPalette === "vivid") return hslToHex(h, 80 + Math.random() * 18, 46 + Math.random() * 12);
+            if (state.colorPalette === "morandi") return hslToHex(h, 18 + Math.random() * 16, 56 + Math.random() * 16);
+            return "#" + Math.floor(Math.random() * 0xFFFFFF).toString(16).padStart(6,"0").toUpperCase();
+          };
+          pageRoot.innerHTML = `
+            <div class="tool-stage" id="colBox" style="background:#007AFF;color:#FFFFFF;transition:background-color 240ms var(--ease)">
+              <div class="stage-big" id="colHex" style="font-size:54px">#007AFF</div>
+            </div>
+            <div class="transport-row">
+              <button class="key-play" id="doCol">随机颜色</button>
+              <button class="key-sec" id="cpCol">复制 HEX</button>
+            </div>
+            <div class="panel"><div class="opt-grid">
+              <div class="opt-row" style="grid-column:1/-1"><span class="opt-lbl">色系模式</span>
+                <div class="choice-pills">${[["all","全部色域"],["pastel","柔和马卡龙"],["vivid","鲜艳高饱和"],["morandi","莫兰迪低饱和"]].map(([k,l])=>`<button class="c-pill ${state.colorPalette===k?"on":""}" data-cp="${k}">${l}</button>`).join("")}</div>
+              </div>
+            </div></div>`;
+          pageRoot.querySelectorAll("[data-cp]").forEach((b) => { b.onclick = () => { state.colorPalette = b.dataset.cp; save(); renderTool("color"); }; });
+          document.getElementById("doCol").onclick = () => {
+            hex = pickColor();
+            const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+            const box = document.getElementById("colBox");
+            box.style.background = hex; box.style.color = (0.299*r+0.587*g+0.114*b)/255 > 0.62 ? "#16171A" : "#FFFFFF";
+            document.getElementById("colHex").textContent = hex;
+            logHist("随机颜色", "-", hex); playChime(); renderSidebar();
+          };
+          document.getElementById("cpCol").onclick = async () => { await navigator.clipboard.writeText(hex).catch(()=>{}); toast("已复制 " + hex); };
+          return;
+        }
+
+        if (id === "letter") {
+          pageRoot.innerHTML = `
+            <div class="tool-stage"><div class="stage-big" id="letOut">--</div></div>
+            <div class="transport-row"><button class="key-play" id="doLet">抽取字母</button></div>
+            <div class="panel"><div class="opt-grid">
+              <div class="opt-row"><span class="opt-lbl">范围</span><div class="choice-pills">${[["AZ","A–Z"],["AH","A–H"],["V","元音"]].map(([k,l])=>`<button class="c-pill ${state.letterRange===k?"on":""}" data-lr="${k}">${l}</button>`).join("")}</div></div>
+              <div class="opt-row"><span class="opt-lbl">大写显示</span><button class="sw ${state.letterUpper?"on":""}" id="lUp"></button></div>
+            </div></div>`;
+          pageRoot.querySelectorAll("[data-lr]").forEach((b) => { b.onclick = () => { state.letterRange = b.dataset.lr; save(); renderTool("letter"); }; });
+          document.getElementById("lUp").onclick = () => { state.letterUpper = !state.letterUpper; save(); renderTool("letter"); };
+          document.getElementById("doLet").onclick = () => {
+            const src = state.letterRange === "AH" ? "ABCDEFGH" : (state.letterRange === "V" ? "AEIOU" : "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+            let ch = src[Math.floor(Math.random() * src.length)];
+            if (!state.letterUpper) ch = ch.toLowerCase();
+            document.getElementById("letOut").textContent = ch;
+            logHist("随机字母", "-", ch); playChime(); renderSidebar();
+          };
+          return;
+        }
+
+        if (id === "rps") {
+          const totalR = state.rpsStats.w + state.rpsStats.l + state.rpsStats.d;
+          pageRoot.innerHTML = `
+            <div class="tool-stage"><div class="stage-big" id="rpsOut" style="font-size:44px">请出拳</div><div style="margin-top:12px;color:var(--ink-2)">胜 ${state.rpsStats.w} · 负 ${state.rpsStats.l} · 平 ${state.rpsStats.d}</div></div>
+            <div class="transport-row">
+              <button class="key-sec" data-m="0">✊ 石头</button>
+              <button class="key-sec" data-m="1">✌️ 剪刀</button>
+              <button class="key-sec" data-m="2">🖐️ 布</button>
+              <button class="key-sec" id="clrRps" ${!totalR?"disabled":""}>清零</button>
+            </div>`;
+          const nm = ["石头","剪刀","布"];
+          document.getElementById("clrRps").onclick = () => { state.rpsStats = { w: 0, l: 0, d: 0 }; save(); renderTool("rps"); };
+          pageRoot.querySelectorAll("[data-m]").forEach((b) => {
+            b.onclick = () => {
+              const me = Number(b.dataset.m), ai = Math.floor(Math.random() * 3);
+              let res = "平局";
+              if (me === ai) state.rpsStats.d++; else if ((me + 1) % 3 === ai) { state.rpsStats.w++; res = "你赢了"; } else { state.rpsStats.l++; res = "电脑胜"; }
+              logHist("猜拳", "-", `${nm[me]} vs ${nm[ai]}（${res}）`);
+              playChime(); save(); renderTool("rps");
+              document.getElementById("rpsOut").textContent = `${nm[me]} vs ${nm[ai]} · ${res}`; renderSidebar();
+            };
+          });
+          return;
+        }
+
+        if (id === "yesno") {
+          const yL = state.yesLabel || "是", nL = state.noLabel || "否";
+          const totalYN = state.yesNoStats.y + state.yesNoStats.n;
+          pageRoot.innerHTML = `
+            <div class="tool-stage"><div class="stage-big" id="ynOut">--</div><div style="margin-top:12px;color:var(--ink-2)">${yL} ${state.yesNoStats.y} 次 · ${nL} ${state.yesNoStats.n} 次</div></div>
+            <div class="transport-row">
+              <button class="key-play" id="doYN">抽取「${yL} / ${nL}」</button>
+              <button class="key-sec" id="clrYN" ${!totalYN?"disabled":""}>清零</button>
+            </div>
+            <div class="panel"><div class="opt-grid">
+              <div class="opt-row"><span class="opt-lbl">选项一文字</span><input class="txt-in" id="ynY" style="width:120px" value="${yL}" placeholder="是" /></div>
+              <div class="opt-row"><span class="opt-lbl">选项二文字</span><input class="txt-in" id="ynN" style="width:120px" value="${nL}" placeholder="否" /></div>
+            </div></div>`;
+          document.getElementById("ynY").onchange = (e) => { state.yesLabel = e.target.value.trim() || "是"; save(); renderTool("yesno"); };
+          document.getElementById("ynN").onchange = (e) => { state.noLabel = e.target.value.trim() || "否"; save(); renderTool("yesno"); };
+          document.getElementById("clrYN").onclick = () => { state.yesNoStats = { y: 0, n: 0 }; save(); renderTool("yesno"); };
+          document.getElementById("doYN").onclick = () => {
+            const y = Math.random() < 0.5;
+            if (y) state.yesNoStats.y++; else state.yesNoStats.n++;
+            const lbl = y ? (state.yesLabel || "是") : (state.noLabel || "否");
+            logHist("是或否", "-", lbl); playChime(); save(); renderTool("yesno");
+            document.getElementById("ynOut").textContent = lbl; renderSidebar();
+          };
+          return;
+        }
+      }
+
+      function renderHistory() {
+        tbTitle.textContent = "历史记录";
+        tbSub.textContent = `共 ${state.history.length} 条`;
+        pageRoot.innerHTML = `
+          <div class="transport-row" style="justify-content:flex-start">
+            <button class="key-play" id="expCsv" ${!state.history.length?"disabled":""}>导出 CSV（Excel 不乱码）</button>
+            <button class="key-sec" id="clrHist" ${!state.history.length?"disabled":""}>清空历史</button>
+          </div>
+          <div class="panel">
+            ${state.history.length ? state.history.slice(0,200).map((h) => `
+              <div class="hist-row">
+                <div><span class="hist-tag">${h.kind}</span>${h.cls !== "-" ? h.cls + " · " : ""}${h.text}</div>
+                <span class="hist-ts">${h.ts}</span>
+              </div>`).join("") : `<div style="color:var(--ink-3);text-align:center;padding:28px">暂无历史记录</div>`}
+          </div>`;
+        document.getElementById("expCsv").onclick = () => {
+          const esc = (v) => { const s = String(v ?? ""); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; };
+          const csv = "\uFEFF" + [["时间","类型","班级","结果"], ...state.history.map((h)=>[h.ts,h.kind,h.cls,h.text])].map((r)=>r.map(esc).join(",")).join("\r\n");
+          const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type:"text/csv;charset=utf-8" }));
+          a.download = `Random-历史记录-${new Date().toISOString().slice(0,10)}.csv`; a.click(); toast("已导出 CSV");
+        };
+        document.getElementById("clrHist").onclick = () => {
+          if (!confirm("确定清空全部历史记录与点名次数统计吗？")) return;
+          state.history = []; state.pickCountsByClass = {}; save(); renderAll();
+        };
+      }
+
+      let miniActive = false;
+      const miniShell = document.getElementById("miniShell");
+      const miniDot = document.getElementById("miniDot");
+      const miniClsSel = document.getElementById("miniClsSel");
+      const miniRes = document.getElementById("miniRes");
+      const miniPickBtn = document.getElementById("miniPickBtn");
+      const miniAbsentBtn = document.getElementById("miniAbsentBtn");
+      const miniExpandBtn = document.getElementById("miniExpandBtn");
+
+      function renderMiniBar() {
+        if (!miniShell) return;
+        const cls = getCls();
+        miniShell.classList.toggle("rolling", rolling);
+        miniClsSel.innerHTML = state.classes.map((c) => {
+          const dc = (state.drawnByClass[c.id] || []).length;
+          return `<option value="${c.id}" ${cls && c.id === cls.id ? "selected" : ""}>${c.title} (${dc}/${c.students.length})</option>`;
+        }).join("");
+        if (!cls) {
+          miniDot.className = "mini-cls-dot";
+          miniRes.innerHTML = `<div class="mini-res-idle"><b>无名单</b><span>展开导入</span></div>`;
+          miniPickBtn.disabled = true;
+          miniAbsentBtn.style.display = "none";
+          return;
+        }
+        const dc = (state.drawnByClass[cls.id] || []).length;
+        const tot = cls.students.length;
+        const rem = Math.max(0, tot - dc);
+        miniDot.className = "mini-cls-dot " + (dc === 0 ? "" : (dc >= tot ? "full" : "mid"));
+        miniPickBtn.disabled = rolling || (state.noRepeat && rem === 0);
+        miniAbsentBtn.style.display = (lastPickBatch.length && !rolling && !(state.noRepeat && rem === 0)) ? "inline-flex" : "none";
+        if (!lastPickBatch.length) {
+          miniRes.innerHTML = `<div class="mini-res-idle"><b>点击右侧点名</b><span>余 ${rem} / ${tot} 人</span></div>`;
+        } else if (lastPickBatch.length === 1) {
+          const s = lastPickBatch[0];
+          miniRes.innerHTML = state.primaryMode === "name"
+            ? `<span class="mini-res-name">${s.name}</span><span class="mini-res-main" style="font-size:13px">${fmtNo(s.no)}号</span>`
+            : `<span class="mini-res-main">${fmtNo(s.no)}号</span><span class="mini-res-name">${s.name}</span>`;
+        } else {
+          const shown = lastPickBatch.slice(0, 2).map((s) => `${fmtNo(s.no)} ${s.name}`).join(" · ");
+          const more = lastPickBatch.length > 2 ? ` +${lastPickBatch.length - 2}` : "";
+          miniRes.innerHTML = `<span class="mini-res-name" style="font-size:13.5px">${shown}${more}</span>`;
+        }
+      }
+
+      async function setMiniMode(on) {
+        miniActive = on;
+        const isTauri = Boolean(window.__TAURI__ && window.__TAURI__.core);
+        if (on) {
+          if (!state.selected.startsWith("cls:") && state.classes.length) {
+            const cid = state.activeClassId || state.classes[0].id;
+            state.activeClassId = cid; state.selected = `cls:${cid}`; save();
+          }
+          document.body.classList.add("mini-mode");
+          if (!isTauri) document.body.classList.add("mini-web");
+          renderMiniBar();
+          if (isTauri) {
+            try { await window.__TAURI__.core.invoke("enter_mini_mode"); } catch {}
+          }
+        } else {
+          document.body.classList.remove("mini-mode", "mini-web");
+          if (isTauri) {
+            try { await window.__TAURI__.core.invoke("exit_mini_mode"); } catch {}
+          }
+          renderAll();
+        }
+      }
+
+      miniClsSel.onchange = () => {
+        if (rolling) return;
+        state.activeClassId = miniClsSel.value;
+        state.selected = `cls:${miniClsSel.value}`;
+        lastPickBatch = []; save(); renderAll(); renderMiniBar();
+      };
+      miniPickBtn.onclick = () => runPick(false);
+      miniAbsentBtn.onclick = () => runPick(true);
+      miniExpandBtn.onclick = () => setMiniMode(false);
+
+      let editingClassId = null;
+      const rosterModal = document.getElementById("rosterModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalNameIn = document.getElementById("modalNameIn");
+      const modalGroupIn = document.getElementById("modalGroupIn");
+      const modalCatChips = document.getElementById("modalCatChips");
+      const modalDelete = document.getElementById("modalDelete");
+      const modalTa = document.getElementById("modalTa");
+      document.getElementById("modalCancel").onclick = () => rosterModal.classList.remove("show");
+      rosterModal.onclick = (e) => { if (e.target === rosterModal) rosterModal.classList.remove("show"); };
+      modalDelete.onclick = () => {
+        if (!editingClassId) return;
+        const cid = editingClassId;
+        rosterModal.classList.remove("show");
+        deleteClassById(cid);
+      };
+      document.getElementById("modalSave").onclick = () => {
+        const title = modalNameIn.value.trim();
+        const grp = modalGroupIn.value.trim();
+        const lines = modalTa.value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (!title) { toast("请填写班级名称"); return; }
+        if (!lines.length) { toast("至少输入 1 名学生姓名"); return; }
+        const nextStudents = [];
+        const usedNo = new Set();
+        let autoNo = 1;
+        for (const line of lines) {
+          const m = line.match(/^(\d+)\s+(.+)$/);
+          let no, name;
+          if (m) {
+            no = Math.max(1, parseInt(m[1], 10));
+            name = m[2].trim();
+          } else {
+            while (usedNo.has(autoNo)) autoNo++;
+            no = autoNo++;
+            name = line;
+          }
+          if (!name) continue;
+          while (usedNo.has(no)) no++;
+          usedNo.add(no);
+          nextStudents.push({ no, name });
+        }
+        if (!nextStudents.length) { toast("名单格式为空"); return; }
+        if (editingClassId === "__NEW__") {
+          let newId = title;
+          let idx = 2;
+          while (state.classes.some((c) => c.id === newId)) newId = `${title}-${idx++}`;
+          state.classes.push({ id: newId, title, group: grp || undefined, students: nextStudents });
+          state.userClearedRoster = false;
+          if (!state.rosterName) state.rosterName = "自建名单";
+          state.activeClassId = newId;
+          state.selected = `cls:${newId}`;
+          save(); rosterModal.classList.remove("show");
+          toast(`已新建「${title}」（${nextStudents.length} 人）`);
+          renderAll();
+          return;
+        }
+        const cls = state.classes.find((c) => c.id === editingClassId);
+        if (!cls) return;
+        cls.title = title;
+        cls.group = grp || undefined;
+        cls.students = nextStudents;
+        save(); rosterModal.classList.remove("show");
+        toast(`已更新「${cls.title}」（${nextStudents.length} 人）`);
+        renderAll();
+      };
+
+      function renderModalCatChips() {
+        const cats = getExistingGroupTitles();
+        if (!cats.length) { modalCatChips.innerHTML = ""; return; }
+        modalCatChips.innerHTML = `<span style="font-size:11.5px;color:var(--ink-3)">快选分类：</span>` +
+          cats.map((g) => `<button type="button" class="cat-chip" data-pick-cat="${g}">${g}</button>`).join("") +
+          `<button type="button" class="cat-chip" data-pick-cat="">自动/其他</button>`;
+        modalCatChips.querySelectorAll("[data-pick-cat]").forEach((b) => {
+          b.onclick = () => { modalGroupIn.value = b.dataset.pickCat; };
+        });
+      }
+
+      function openRosterEditor(cls) {
+        editingClassId = cls.id;
+        modalTitle.textContent = `编辑班级与分类 · ${cls.title}`;
+        modalNameIn.value = cls.title;
+        modalGroupIn.value = cls.group || "";
+        modalTa.value = cls.students.map((s) => `${fmtNo(s.no)} ${s.name}`).join("\n");
+        modalDelete.style.display = "inline-flex";
+        document.getElementById("modalSave").textContent = "保存修改";
+        renderModalCatChips();
+        rosterModal.classList.add("show");
+      }
+
+      function openCreateClassModal() {
+        editingClassId = "__NEW__";
+        modalTitle.textContent = "新建班级";
+        modalNameIn.value = "";
+        modalGroupIn.value = getExistingGroupTitles()[0] || "";
+        modalTa.value = "";
+        modalDelete.style.display = "none";
+        document.getElementById("modalSave").textContent = "创建班级";
+        renderModalCatChips();
+        rosterModal.classList.add("show");
+      }
+
+      function renderSettings() {
+        tbTitle.textContent = "设置";
+        tbSub.textContent = "所有偏好自动保存在本机";
+        const voices = getZhVoices();
+        const totalStudents = state.classes.reduce((a, c) => a + c.students.length, 0);
+        const totalDrawn = Object.values(state.drawnByClass).reduce((a, arr) => a + (arr ? arr.length : 0), 0);
+
+        pageRoot.innerHTML = `
+          <div class="set-sec">外观</div>
+          <div class="card-group">
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">主题</div><div class="cg-hint">界面深浅色模式</div></div>
+              <div class="cg-ctrl">
+                <div class="seg">
+                  <button class="${(state.appearance||"system")==="system"?"on":""}" data-app="system">跟随系统</button>
+                  <button class="${state.appearance==="light"?"on":""}" data-app="light">浅色</button>
+                  <button class="${state.appearance==="dark"?"on":""}" data-app="dark">深色</button>
+                </div>
+              </div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">舞台主题色</div><div class="cg-hint">作用于主按键、选中态与外接大屏高亮</div></div>
+              <div class="cg-ctrl">
+                <div class="accent-dots">
+                  ${Object.entries(ACCENTS).map(([k, v]) => `<button class="accent-dot ${(state.accentColor||"blue")===k?"on":""}" data-acc="${k}" style="background:${v.hex}" title="${v.name}"></button>`).join("")}
+                </div>
+              </div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">舞台字号</div><div class="cg-hint">投影大屏时只放大结果本身，不挤压操作区</div></div>
+              <div class="cg-ctrl">
+                <input class="cg-slider" id="sScale" type="range" min="0.8" max="1.6" step="0.05" value="${state.stageScale ?? 1.0}" />
+                <span class="cg-val" id="sScaleVal">${Math.round((state.stageScale ?? 1.0) * 100)}%</span>
+                <button class="cg-btn" id="sScaleDef" ${Math.abs((state.stageScale ?? 1.0) - 1.0) < 0.01 ? "disabled" : ""}>默认</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-sec">拓展屏投送</div>
+          <div class="card-group">
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">大屏字号倍率</div><div class="cg-hint">单独控制外接舞台的结果字号，教室后排更醒目</div></div>
+              <div class="cg-ctrl">
+                <input class="cg-slider" id="sExtScale" type="range" min="0.9" max="1.8" step="0.05" value="${state.externalStageScale ?? 1.2}" />
+                <span class="cg-val" id="sExtScaleVal">${Math.round((state.externalStageScale ?? 1.2) * 100)}%</span>
+                <button class="cg-btn" id="sExtScaleDef" ${Math.abs((state.externalStageScale ?? 1.2) - 1.2) < 0.01 ? "disabled" : ""}>默认</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-sec">班级点名</div>
+          <div class="card-group">
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">不重复（点过的本轮不再点）</div><div class="cg-hint">抽满全班前不出现重复名单</div></div>
+              <div class="cg-ctrl"><button class="sw ${state.noRepeat?"on":""}" id="stNoRep"></button></div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">公平点名</div><div class="cg-hint">被点次数较少的同学优先被抽到</div></div>
+              <div class="cg-ctrl"><button class="sw ${state.fairMode?"on":""}" id="stFair"></button></div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">主显内容</div><div class="cg-hint">点名舞台始终同时展示姓名与学号</div></div>
+              <div class="cg-ctrl">
+                <div class="seg">
+                  <button class="${state.primaryMode==="number"?"on":""}" id="stMNo">学号</button>
+                  <button class="${state.primaryMode==="name"?"on":""}" id="stMName">姓名</button>
+                </div>
+              </div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">补零显示（7 号显示为 07）</div><div class="cg-hint">两位数等宽对齐</div></div>
+              <div class="cg-ctrl"><button class="sw ${state.padZero?"on":""}" id="stPad"></button></div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">每次点几名</div><div class="cg-hint">支持单人抽答或 2–10 人群抽</div></div>
+              <div class="cg-ctrl">
+                <div class="stepper"><button class="step-btn" id="stPcDec">−</button><span>${state.pickCount} 人</span><button class="step-btn" id="stPcInc">+</button></div>
+              </div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">抽取节奏</div><div class="cg-hint">磁带卷盘滚动时长倍率（标准 1.1 秒）</div></div>
+              <div class="cg-ctrl">
+                <input class="cg-slider" id="sSpeed" type="range" min="0.5" max="1.8" step="0.1" value="${state.pickSpeed ?? 1.0}" />
+                <span class="cg-val" id="sSpeedVal">${(state.pickSpeed ?? 1.0).toFixed(1)}×</span>
+                <button class="cg-btn" id="sSpeedDef" ${Math.abs((state.pickSpeed ?? 1.0) - 1.0) < 0.02 ? "disabled" : ""}>标准</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-sec">音效与落定特效</div>
+          <div class="card-group">
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">抽取音效</div><div class="cg-hint">纯本地代码实时合成，不加载音频文件</div></div>
+              <div class="cg-ctrl"><button class="sw ${state.soundOn?"on":""}" id="stSnd"></button></div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">音量</div></div>
+              <div class="cg-ctrl">
+                <input class="cg-slider" id="sVol" type="range" min="0" max="1" step="0.05" value="${state.soundVolume ?? 0.85}" ${!state.soundOn?"disabled":""} />
+                <span class="cg-val" id="sVolVal">${Math.round((state.soundVolume ?? 0.85) * 100)}%</span>
+                <button class="cg-btn" id="stTestSnd" ${!state.soundOn?"disabled":""}>试听</button>
+              </div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">落定彩带特效</div><div class="cg-hint">老旧教室电脑可选精简或关闭</div></div>
+              <div class="cg-ctrl">
+                <div class="seg">
+                  <button class="${(state.effectLevel||"full")==="full"?"on":""}" data-eff="full">完整</button>
+                  <button class="${state.effectLevel==="light"?"on":""}" data-eff="light">精简</button>
+                  <button class="${state.effectLevel==="off"?"on":""}" data-eff="off">关闭</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-sec">朗读</div>
+          <div class="card-group">
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">点名后读出姓名</div><div class="cg-hint">调用系统本地离线语音播报</div></div>
+              <div class="cg-ctrl"><button class="sw ${state.speechOn?"on":""}" id="stSp"></button></div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">中文语音角色</div><div class="cg-hint">自动列出系统已安装的中文语音</div></div>
+              <div class="cg-ctrl">
+                <select class="cg-sel" id="stVoice">
+                  <option value="">系统默认中文</option>
+                  ${voices.map((v) => `<option value="${v.voiceURI}" ${state.speechVoice === v.voiceURI ? "selected" : ""}>${v.name} (${v.lang})</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">朗读语速</div></div>
+              <div class="cg-ctrl">
+                <input class="cg-slider" id="sRate" type="range" min="0.6" max="1.4" step="0.05" value="${state.speechRate ?? 0.96}" />
+                <span class="cg-val" id="sRateVal">${(state.speechRate ?? 0.96).toFixed(2)}×</span>
+                <button class="cg-btn" id="stTestSp">试听</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-sec">名单来源与班级管理</div>
+          <div class="card-group">
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">${state.rosterName || (state.classes.length ? "当前名单" : "暂未导入名单")}</div><div class="cg-hint">${state.classes.length} 个班级 · 共 ${totalStudents} 人</div></div>
+              <div class="cg-ctrl">
+                <button class="cg-btn" id="stAddCls">新建班级</button>
+                <button class="cg-btn" id="stImport">导入…</button>
+                <button class="cg-btn" id="stExportRoster" ${!state.classes.length?"disabled":""}>导出</button>
+                <button class="cg-btn danger" id="stClrRoster" ${!state.classes.length?"disabled":""}>清空全部</button>
+                ${!state.classes.length ? `<button class="cg-btn" id="stLoadDemo">载入演示</button>` : ""}
+              </div>
+            </div>
+            ${state.classes.map((c) => `
+              <div class="cg-row">
+                <div class="cg-text">
+                  <div class="cg-title"><span class="cat-tag">${resolveClassGroup(c)}</span>${c.title}</div>
+                  <div class="cg-hint">共 ${c.students.length} 人 · 本轮已抽 ${(state.drawnByClass[c.id]||[]).length} 人</div>
+                </div>
+                <div class="cg-ctrl">
+                  <button class="cg-btn" data-edit-cls="${c.id}">编辑/分类</button>
+                  <button class="cg-btn danger" data-del-cls="${c.id}">删除</button>
+                </div>
+              </div>`).join("")}
+          </div>
+
+          <div class="set-sec">数据管理</div>
+          <div class="card-group">
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">重置点名进度</div><div class="cg-hint">清空所有班级当前的已抽记录（当前已抽 ${totalDrawn} 人次）</div></div>
+              <div class="cg-ctrl"><button class="cg-btn" id="stClrAll" ${!totalDrawn?"disabled":""}>清空全部班级点名</button></div>
+            </div>
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">历史总账</div><div class="cg-hint">已记录 ${state.history.length} 条历史数据</div></div>
+              <div class="cg-ctrl"><button class="cg-btn danger" id="stClrHist" ${!state.history.length?"disabled":""}>清空历史与统计</button></div>
+            </div>
+          </div>
+
+          <div class="set-sec">关于</div>
+          <div class="card-group">
+            <div class="cg-row">
+              <div class="cg-text"><div class="cg-title">Random · v4.6</div><div class="cg-hint">中学一线老师自研 · 全部代码开源 · 100% 本地离线绝不上传</div></div>
+              <div class="cg-ctrl">
+                <a class="cg-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://renqiaoyi.cn/random/" target="_blank" rel="noopener">官网</a>
+                <a class="cg-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/RenJoyStars/Random" target="_blank" rel="noopener">GitHub</a>
+              </div>
+            </div>
+          </div>`;
+
+        pageRoot.querySelectorAll("[data-app]").forEach((b) => {
+          b.onclick = () => { state.appearance = b.dataset.app; save(); applyAppearance(); renderSettings(); };
+        });
+        pageRoot.querySelectorAll("[data-acc]").forEach((b) => {
+          b.onclick = () => {
+            state.accentColor = b.dataset.acc; save(); applyAccentColor(); renderSettings();
+            const cls = getCls(); if (cls) syncStage(cls, lastPickBatch, true);
+          };
+        });
+        const sScale = document.getElementById("sScale");
+        sScale.oninput = () => { state.stageScale = parseFloat(sScale.value); applyStageScale(); document.getElementById("sScaleVal").textContent = Math.round(state.stageScale * 100) + "%"; };
+        sScale.onchange = () => { save(); renderSettings(); };
+        document.getElementById("sScaleDef").onclick = () => { state.stageScale = 1.0; applyStageScale(); save(); renderSettings(); };
+
+        const sExtScale = document.getElementById("sExtScale");
+        sExtScale.oninput = () => {
+          state.externalStageScale = parseFloat(sExtScale.value);
+          document.getElementById("sExtScaleVal").textContent = Math.round(state.externalStageScale * 100) + "%";
+          const cls = getCls(); if (cls) syncStage(cls, lastPickBatch, true);
+        };
+        sExtScale.onchange = () => { save(); renderSettings(); };
+        document.getElementById("sExtScaleDef").onclick = () => {
+          state.externalStageScale = 1.2; save(); renderSettings();
+          const cls = getCls(); if (cls) syncStage(cls, lastPickBatch, true);
+        };
+
+        document.getElementById("stNoRep").onclick = () => { state.noRepeat = !state.noRepeat; save(); renderSettings(); };
+        document.getElementById("stFair").onclick = () => { state.fairMode = !state.fairMode; save(); renderSettings(); };
+        document.getElementById("stMNo").onclick = () => { state.primaryMode = "number"; save(); renderSettings(); };
+        document.getElementById("stMName").onclick = () => { state.primaryMode = "name"; save(); renderSettings(); };
+        document.getElementById("stPad").onclick = () => { state.padZero = !state.padZero; save(); renderSettings(); };
+        document.getElementById("stPcDec").onclick = () => { state.pickCount = Math.max(1, state.pickCount - 1); save(); renderSettings(); };
+        document.getElementById("stPcInc").onclick = () => { state.pickCount = Math.min(10, state.pickCount + 1); save(); renderSettings(); };
+
+        const sSpeed = document.getElementById("sSpeed");
+        sSpeed.oninput = () => { state.pickSpeed = parseFloat(sSpeed.value); document.getElementById("sSpeedVal").textContent = state.pickSpeed.toFixed(1) + "×"; };
+        sSpeed.onchange = () => { save(); renderSettings(); };
+        document.getElementById("sSpeedDef").onclick = () => { state.pickSpeed = 1.0; save(); renderSettings(); };
+
+        document.getElementById("stSnd").onclick = () => { state.soundOn = !state.soundOn; save(); syncTB(); renderSettings(); };
+        const sVol = document.getElementById("sVol");
+        sVol.oninput = () => { state.soundVolume = parseFloat(sVol.value); document.getElementById("sVolVal").textContent = Math.round(state.soundVolume * 100) + "%"; };
+        sVol.onchange = () => save();
+        document.getElementById("stTestSnd").onclick = () => { playTick(0.2); setTimeout(() => playTick(0.6), 90); setTimeout(() => playChime(), 190); };
+        pageRoot.querySelectorAll("[data-eff]").forEach((b) => { b.onclick = () => { state.effectLevel = b.dataset.eff; save(); renderSettings(); }; });
+
+        document.getElementById("stSp").onclick = () => { state.speechOn = !state.speechOn; save(); syncTB(); renderSettings(); };
+        document.getElementById("stVoice").onchange = (e) => { state.speechVoice = e.target.value; save(); };
+        const sRate = document.getElementById("sRate");
+        sRate.oninput = () => { state.speechRate = parseFloat(sRate.value); document.getElementById("sRateVal").textContent = state.speechRate.toFixed(2) + "×"; };
+        sRate.onchange = () => save();
+        document.getElementById("stTestSp").onclick = () => speak(["林知夏"], true);
+
+        document.getElementById("stAddCls").onclick = openCreateClassModal;
+        document.getElementById("stImport").onclick = () => document.getElementById("fileIn").click();
+        document.getElementById("stClrRoster").onclick = clearAllRosters;
+        const stLoadDemo = document.getElementById("stLoadDemo");
+        if (stLoadDemo) stLoadDemo.onclick = () => applyRoster(parseRandomRoster(JSON.stringify(DEMO_ROSTER)));
+        document.getElementById("stExportRoster").onclick = () => {
+          const out = {
+            schemaVersion: "3.0",
+            name: state.rosterName || "Random 导出名单",
+            updatedAt: new Date().toISOString().slice(0, 10),
+            classes: state.classes.map((c) => {
+              const obj = { id: c.id, title: c.title, students: c.students };
+              if (c.group) obj.group = c.group;
+              return obj;
+            })
+          };
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json;charset=utf-8" }));
+          a.download = `${out.name}.randomroster`;
+          a.click();
+          toast("已导出 .randomroster (v3.0)");
+        };
+        pageRoot.querySelectorAll("[data-edit-cls]").forEach((b) => {
+          b.onclick = () => { const c = state.classes.find((x) => x.id === b.dataset.editCls); if (c) openRosterEditor(c); };
+        });
+        pageRoot.querySelectorAll("[data-del-cls]").forEach((b) => {
+          b.onclick = () => deleteClassById(b.dataset.delCls);
+        });
+
+        document.getElementById("stClrAll").onclick = () => {
+          state.drawnByClass = {}; lastPickBatch = []; save(); renderAll(); toast("已清空全部班级本轮点名");
+        };
+        document.getElementById("stClrHist").onclick = () => {
+          if (!confirm("确定清空全部历史记录与点名次数统计吗？")) return;
+          state.history = []; state.pickCountsByClass = {}; save(); renderAll();
+        };
+      }
+
+      function renderWelcome() {
+        tbTitle.textContent = "选班大厅";
+        tbSub.textContent = state.classes.length ? `${state.rosterName || "本地名单"} · ${state.classes.length} 个班级` : "尚未导入班级名单";
+        const clsSection = state.classes.length ? `
+          <div class="set-sec">我的班级</div>
+          <div class="lobby-grid">
+            ${state.classes.map((c) => {
+              const dc = (state.drawnByClass[c.id] || []).length, tot = c.students.length;
+              const pct = Math.round((dc / Math.max(1, tot)) * 100);
+              const dot = dc === 0 ? "" : (dc >= tot ? "full" : "mid");
+              return `<button class="lobby-card" data-open-cls="${c.id}">
+                <div class="lc-top"><span class="lc-title">${c.title}</span><i class="status-dot ${dot}"></i></div>
+                <div class="lc-meta">${resolveClassGroup(c)} · 已点 ${dc} / ${tot} 人</div>
+                <div class="lc-bar"><i style="width:${pct}%"></i></div>
+              </button>`;
+            }).join("")}
+          </div>` : `
+          <div class="panel" style="text-align:center;padding:32px 24px">
+            <div style="font-size:16px;font-weight:700;margin-bottom:6px">还没有班级名单</div>
+            <div style="font-size:13px;color:var(--ink-3);margin-bottom:18px">拖入 .randomroster 文件，或直接新建一个班级即可开始点名</div>
+            <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+              <button class="key-play" id="wImpBtn" style="height:36px;padding:0 18px;font-size:13.5px">导入名单</button>
+              <button class="key-sec" id="wAddBtn" style="height:36px;padding:0 16px;font-size:13.5px">新建班级</button>
+              <button class="key-sec" id="wDemoBtn" style="height:36px;padding:0 16px;font-size:13.5px">载入演示名单</button>
+            </div>
+          </div>`;
+        pageRoot.innerHTML = `${clsSection}
+          <div class="set-sec">常用工具</div>
+          <div class="lobby-grid">
+            ${TOOLS.slice(0, 6).map((t) => `<button class="lobby-card" data-open-tool="${t.id}">
+              <div class="lc-top"><span class="lc-title" style="font-size:14px">${t.name}</span>${ICONS[t.id]}</div>
+              <div class="lc-meta">点击立即使用</div>
+            </button>`).join("")}
+          </div>`;
+        const wImp = document.getElementById("wImpBtn");
+        if (wImp) wImp.onclick = () => document.getElementById("fileIn").click();
+        const wAdd = document.getElementById("wAddBtn");
+        if (wAdd) wAdd.onclick = openCreateClassModal;
+        const wDemo = document.getElementById("wDemoBtn");
+        if (wDemo) wDemo.onclick = () => applyRoster(parseRandomRoster(JSON.stringify(DEMO_ROSTER)));
+        pageRoot.querySelectorAll("[data-open-cls]").forEach((b) => {
+          b.onclick = () => { state.activeClassId = b.dataset.openCls; state.selected = `cls:${b.dataset.openCls}`; lastPickBatch = []; save(); renderAll(); };
+        });
+        pageRoot.querySelectorAll("[data-open-tool]").forEach((b) => {
+          b.onclick = () => { state.selected = `tool:${b.dataset.openTool}`; save(); renderAll(); };
+        });
+      }
+
+      function renderAll() {
+        renderSidebar();
+        if (state.selected === "welcome") renderWelcome();
+        else if (state.selected === "history") renderHistory();
+        else if (state.selected === "settings") renderSettings();
+        else if (state.selected.startsWith("tool:")) renderTool(state.selected.slice(5));
+        else renderClassroom(false);
+        if (miniActive) renderMiniBar();
+      }
+
+      // Import, Drag & Drop, Toolbar, Theme, Shortcuts
+      function applyRoster(parsed) {
+        state.rosterName = parsed.name; state.classes = parsed.classes;
+        state.userClearedRoster = false;
+        state.activeClassId = parsed.classes[0].id; state.selected = `cls:${parsed.classes[0].id}`;
+        lastPickBatch = []; save(); renderAll(); toast(`已导入「${parsed.name}」（${parsed.classes.length} 个班）`);
+      }
+      function handleFile(f) {
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { try { applyRoster(parseRandomRoster(String(r.result || ""))); } catch (e) { alert("导入失败：" + (e.message || e)); } };
+        r.readAsText(f, "utf-8");
+      }
+      const importBtnEl = document.getElementById("importBtn");
+      if (importBtnEl) importBtnEl.onclick = () => document.getElementById("fileIn").click();
+      const demoBtnEl = document.getElementById("demoBtn");
+      if (demoBtnEl) demoBtnEl.onclick = () => applyRoster(parseRandomRoster(JSON.stringify(DEMO_ROSTER)));
+      document.getElementById("fileIn").onchange = (e) => { handleFile(e.target.files[0]); e.target.value = ""; };
+      searchIn.oninput = renderSidebar;
+
+      const dropMask = document.getElementById("dropMask"); let dd = 0;
+      window.addEventListener("dragenter", (e) => { e.preventDefault(); dd++; dropMask.classList.add("show"); });
+      window.addEventListener("dragover", (e) => e.preventDefault());
+      window.addEventListener("dragleave", () => { dd = Math.max(0, dd - 1); if (!dd) dropMask.classList.remove("show"); });
+      window.addEventListener("drop", (e) => { e.preventDefault(); dd = 0; dropMask.classList.remove("show"); if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+      const miniBtnEl = document.getElementById("miniBtn");
+      const isDesktopTauri = Boolean(window.__TAURI__ && window.__TAURI__.core);
+      if (miniBtnEl) {
+        if (!isDesktopTauri) miniBtnEl.style.display = "none";
+        else miniBtnEl.onclick = () => setMiniMode(!miniActive);
+      }
+      document.getElementById("stageBtn").onclick = openStage;
+      const soundBtn = document.getElementById("soundBtn"), speechBtn = document.getElementById("speechBtn");
+      function syncTB() {
+        soundBtn.textContent = state.soundOn ? "音效 开" : "音效 关"; soundBtn.classList.toggle("on", state.soundOn);
+        speechBtn.textContent = state.speechOn ? "朗读 开" : "朗读 关"; speechBtn.classList.toggle("on", state.speechOn);
+      }
+      soundBtn.onclick = () => { state.soundOn = !state.soundOn; save(); syncTB(); };
+      speechBtn.onclick = () => { state.speechOn = !state.speechOn; save(); syncTB(); };
+      syncTB();
+
+      const root = document.documentElement, themeBtn = document.getElementById("themeBtn");
+      const MOON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+      const SUN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+      const sysDarkMQ = window.matchMedia("(prefers-color-scheme: dark)");
+      function applyStageScale() { root.style.setProperty("--stage-scale", String(state.stageScale ?? 1.0)); }
+      function applyAccentColor() {
+        const acc = ACCENTS[state.accentColor] || ACCENTS.blue;
+        const isDark = root.getAttribute("data-theme") === "dark";
+        root.style.setProperty("--accent", isDark ? acc.dark : acc.hex);
+        root.style.setProperty("--accent-soft", acc.soft);
+      }
+      function setTheme(m) { root.setAttribute("data-theme", m); themeBtn.innerHTML = m === "dark" ? SUN : MOON; applyAccentColor(); }
+      function applyAppearance() {
+        const mode = state.appearance === "light" || state.appearance === "dark" ? state.appearance : (sysDarkMQ.matches ? "dark" : "light");
+        setTheme(mode);
+      }
+      applyStageScale();
+      applyAppearance();
+      sysDarkMQ.addEventListener("change", () => { if ((state.appearance || "system") === "system") applyAppearance(); });
+      themeBtn.onclick = () => {
+        state.appearance = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        save(); applyAppearance();
+        if (state.selected === "settings") renderSettings();
+      };
+
+      window.addEventListener("keydown", (e) => {
+        if (!(e.metaKey || e.ctrlKey)) return;
+        if (e.key === ",") { e.preventDefault(); state.selected = "settings"; save(); renderAll(); return; }
+        if (e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); setMiniMode(!miniActive); return; }
+        if (e.key === "Enter" || e.key.toLowerCase() === "r") {
+          if (state.selected.startsWith("cls:") || state.selected === "classroom") { e.preventDefault(); runPick(false); }
+        } else if (e.key.toLowerCase() === "z") {
+          if (state.selected.startsWith("cls:")) { e.preventDefault(); undoPick(); }
+        }
+      });
+
+      if ("serviceWorker" in navigator) {
+        const isTauriHost = isDesktopTauri || location.hostname === "tauri.localhost" || location.protocol === "tauri:";
+        if (isTauriHost) {
+          // Desktop Tauri bundles assets locally — never use Service Worker; purge any legacy 4.1 SW cache
+          navigator.serviceWorker.getRegistrations().then(async (regs) => {
+            if (!regs.length) return;
+            await Promise.all(regs.map((r) => r.unregister()));
+            if ("caches" in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map((k) => caches.delete(k)));
+            }
+            location.reload();
+          }).catch(() => {});
+        } else if (location.protocol.startsWith("http")) {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        }
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
